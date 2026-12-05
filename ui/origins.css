@@ -1,0 +1,23 @@
+.reveal-stage{position:relative;isolation:isolate;overflow:hidden;background:#192b3b;border:1px solid #425664;border-radius:9px;text-align:center;padding:20px 0 13px}
+.reveal-stars{z-index:-1;position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 23px 15px,#93a9bd 90%,transparent),radial-gradient(1px 1px at 54px 33px,#769198 90%,transparent);background-size:78px 63px,83px 37px;opacity:.7}
+.reveal-globe{width:138px;height:138px;image-rendering:pixelated;display:block;margin:0 auto 7px}
+.reveal-mode{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.11em;color:#b7d0cf}
+.reel-window{height:58px;position:relative;overflow:hidden;margin:13px 12px 3px;border-block:1px solid #657e84;background:#263c48}
+.reel-tape{will-change:transform}.reel-country{height:58px;display:grid;grid-template-columns:32px 1fr auto;gap:9px;align-items:center;padding:0 12px;text-align:left;box-sizing:border-box}
+.reel-country>span{font:600 13px var(--mono);text-align:center;border-radius:3px;background:#3e5e6d;color:#d9ebe1;padding:4px 1px}
+.reel-country strong{font-size:clamp(14px,3.6vw,20px);line-height:1.12;color:#f0f2e9;overflow-wrap:anywhere}
+.reel-country>b,.birth-odds strong{font-variant-numeric:tabular-nums;color:#f3d397}.reveal-stage p,.dialog-body .reveal-stage p{color:#bcd0d6;font-size:11px;margin:7px 0 0}
+.reel-skip{width:100%;margin-top:12px}.reveal-stage.settled .reel-window{border-color:#dbc486}
+.birth-odds{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#293e49;border:1px solid #526b70;border-radius:6px;padding:9px 12px;font-size:13px}
+.birth-link{background:transparent;border:0;border-top:1px solid var(--thin);border-bottom:1px solid var(--thin);width:100%;display:flex;align-items:center;gap:9px;padding:10px 0;text-align:left;color:#d0dfdc;margin:8px 0 13px}.birth-link>span{flex:1;line-height:1.35}.birth-link small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+.origins-card{padding:17px}.origins-card:focus-visible{outline:2px solid #dcce9b;outline-offset:2px}
+.origin-facts,.kin-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.origin-facts{margin:12px 0}.origin-facts>div{min-width:0;display:flex;align-items:flex-start;gap:8px;padding:10px 12px;background:#263b49;border:1px solid #3d5261;border-radius:6px}.origin-facts svg{flex:none;color:#dfca95;margin-top:3px}
+.origin-facts b,.origin-facts small,.origin-facts em,.relative span>strong,.relative span>em,.relative span>small{display:block}
+.origin-facts b{font-size:14px;margin:2px 0}.origin-facts small,.origin-facts em,.relative span>em,.relative span>small,.grandparents>small{font-size:11px;color:#b6c7ce;font-style:normal}.relative span>small{color:#bcd4bc}.relative{display:flex;align-items:center;gap:8px;border:0;background:transparent;text-align:left;width:100%;padding:6px;border-radius:6px}.relative:hover{background:#304254}.relative span>strong{font-size:13px;overflow-wrap:anywhere}.relative .portrait{height:32px;width:32px;flex:none}
+.kin-branch{min-width:0;border:1px solid #394c5c;padding:5px;border-radius:7px;background:#203044}.grandparents{border-left:2px solid #647e77;margin:2px 0 3px 15px;padding-left:6px}.grandparents .portrait{height:25px;width:25px}
+.standing-heading,.wealth-rank{margin-top:13px}.standing-heading{display:flex;align-items:center;gap:6px;border-top:1px solid var(--thin);padding-top:10px;color:#d4e0da}.standing-heading strong{font-size:13px}.standing-heading span{margin-left:auto;font-size:11px;text-align:right;color:var(--muted)}
+.local-standing .statrow{gap:7px}.local-standing .statrow b{text-align:right}.standing-ratio{color:#d7c491;font-size:12px;margin:5px 0}.wealth-rank{background:#283e47;border:1px solid #435c62;border-radius:6px;padding:10px}.wealth-rank strong,.wealth-rank small{display:block}.wealth-rank strong{font-size:17px;margin:4px 0;color:#e9dfbe}.wealth-rank small{font-size:10.5px;color:#c0d0d5}
+.rank-track{height:5px;position:relative;background:linear-gradient(to right,#597487,#8eaaa0,#d4bd80);margin:9px 5px 9px 0;border-radius:3px}.rank-track i{width:5px;height:11px;position:absolute;top:-3px;background:#fff2c5;box-shadow:0 0 0 1px #283e47}
+#standing-method{font-size:11px;line-height:1.55;color:var(--muted);margin-top:8px}#standing-method summary{color:#b6d4d7;cursor:pointer}#standing-method p{margin:6px 0}
+@media(max-width:480px){.kin-columns{grid-template-columns:1fr}.origin-facts{gap:5px}.origin-facts>div{padding:8px 6px;gap:4px}.origin-facts b{font-size:12px}.origins-card{padding:12px}.relative{padding-block:4px}.grandparents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.grandparents .relative .portrait{display:none}.reel-country{padding-inline:4px;gap:5px}}

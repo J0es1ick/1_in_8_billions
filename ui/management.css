@@ -1,0 +1,9 @@
+.spend-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.spend-category,.budget-report,.firm-years details{border:1px solid #415247;border-radius:10px;padding:12px;background:#1d2b25}
+.spend-category .select-field{margin:0}.spend-category .field-note{min-height:2.5em}
+.budget-report,.firm-years{margin:14px 0}.budget-report summary,.firm-years summary{cursor:pointer;font-weight:650}
+.firm-years,.life-history{max-height:28rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.firm-years details+details{margin-top:6px}.life-history{padding-right:8px}.journal-preview .life-history{max-height:18rem}
+.history-year{position:sticky;top:0;z-index:1;background:#202e27;margin:0;padding:6px 10px;display:flex;justify-content:space-between;gap:8px;font-size:15px;color:#edddba}.history-year small{color:#aec2b0;font-size:12px}
+.life-history article{padding:8px 10px}.history-year+article{border-top:0}.management-links{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+@media(max-width:560px){.spend-grid{grid-template-columns:1fr}.life-history{max-height:65vh}}
