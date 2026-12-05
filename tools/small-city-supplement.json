@@ -1,0 +1,747 @@
+{
+  "ABW": {
+    "source": "https://www.geonames.org/AW/largest-cities-in-aruba.html",
+    "rows": [
+      ["Oranjestad", 29998, 12.524, -70.027],
+      ["Noord", 24193, 12.566, -70.032],
+      ["Tanki Leendert", 21500, 12.539, -70.02],
+      ["Santa Cruz", 15236, 12.51, -69.981],
+      ["Butucu", 14175, 12.472, -69.914],
+      ["San Nicolas", 14175, 12.436, -69.907],
+      ["Paradera", 13834, 12.535, -70.007],
+      ["Savaneta", 11955, 12.45, -69.938],
+      ["Malmok", 5637, 12.601, -70.051],
+      ["Pos Chiquito", 5259, 12.465, -69.962]
+    ]
+  },
+  "AND": {
+    "source": "https://www.geonames.org/AD/largest-cities-in-andorra.html",
+    "rows": [
+      ["Andorra la Vella", 20430, 42.508, 1.521],
+      ["les Escaldes", 15853, 42.507, 1.534],
+      ["Encamp", 11223, 42.535, 1.58],
+      ["Sant Julià de Lòria", 8022, 42.464, 1.491],
+      ["la Massana", 7211, 42.545, 1.515],
+      ["Canillo", 3292, 42.568, 1.598],
+      ["Santa Coloma", 3236, 42.495, 1.499],
+      ["Ordino", 3066, 42.556, 1.533],
+      ["Pas de la Casa", 2996, 42.543, 1.734],
+      ["Arinsal", 1419, 42.572, 1.485]
+    ]
+  },
+  "ASM": {
+    "source": "https://www.geonames.org/AS/largest-cities-in-american-samoa.html",
+    "rows": [
+      ["Pago Pago", 11500, -14.278, -170.702],
+      ["Tāfuna", 7988, -14.336, -170.72],
+      ["Nu‘uuli", 5000, -14.316, -170.697],
+      ["Leone", 4050, -14.344, -170.785],
+      ["Faleniu", 3200, -14.332, -170.744],
+      ["Ili‘ili", 3073, -14.352, -170.747],
+      ["Aūa", 2124, -14.27, -170.665],
+      ["Mapusagafou", 2052, -14.323, -170.754],
+      ["Fagatogo", 1868, -14.283, -170.69],
+      ["Mapusaga", 1772, -14.323, -170.755]
+    ]
+  },
+  "ATG": {
+    "source": "https://www.geonames.org/AG/largest-cities-in-antigua-and-barbuda.html",
+    "rows": [
+      ["Saint John’s", 51737, 17.121, -61.843],
+      ["St. Paul Parish", 8128, 17.023, -61.769],
+      ["St. George Parish", 8055, 17.117, -61.796],
+      ["St. Mary Parish", 7341, 17.072, -61.874],
+      ["St. Peter Parish", 5325, 17.085, -61.712],
+      ["St. Philip Parish", 3347, 17.054, -61.727],
+      ["Liberta", 2560, 17.041, -61.791],
+      ["All Saints", 2526, 17.067, -61.793],
+      ["Piggotts", 1878, 17.117, -61.8],
+      ["Swetes", 1837, 17.05, -61.801]
+    ]
+  },
+  "BHR": {
+    "source": "https://www.geonames.org/BH/largest-cities-in-bahrain.html",
+    "rows": [
+      ["Al Muharraq", 176583, 26.257, 50.612],
+      ["Manama", 147074, 26.228, 50.586],
+      ["Madīnat Ḩamad", 133550, 26.115, 50.507],
+      ["Ar Rifā‘", 115495, 26.13, 50.555],
+      ["Sitrah", 72601, 26.155, 50.621],
+      ["Jidd Ḩafş", 66588, 26.219, 50.548],
+      ["Dār Kulayb", 65466, 26.069, 50.504],
+      ["Madīnat ‘Īsá", 38090, 26.174, 50.548],
+      ["Al Ḩadd", 12797, 26.246, 50.654],
+      ["Az Zallāq", 9095, 26.047, 50.486]
+    ]
+  },
+  "BHS": {
+    "source": "https://www.geonames.org/BS/largest-cities-in-bahamas.html",
+    "rows": [
+      ["Nassau", 227940, 25.058, -77.343],
+      ["Lucaya", 46525, 26.533, -78.667],
+      ["Freeport", 26910, 26.533, -78.7],
+      ["Killarney", 17679, 25.05, -77.417],
+      ["West End", 12724, 26.687, -78.977],
+      ["Eight Mile Rock", 9640, 26.517, -78.783],
+      ["Cooper’s Town", 8413, 26.871, -77.511],
+      ["San Andros", 7800, 25.067, -78.05],
+      ["George Town", 7314, 23.516, -75.787],
+      ["Marsh Harbour", 5314, 26.541, -77.064]
+    ]
+  },
+  "BMU": {
+    "source": "https://www.geonames.org/BM/largest-cities-in-bermuda.html",
+    "rows": [
+      ["Warwick Parish", 8615, 32.266, -64.809],
+      ["Sandys Parish", 7653, 32.296, -64.869],
+      ["Devonshire Parish", 7330, 32.306, -64.757],
+      ["Southampton Parish", 6633, 32.252, -64.855],
+      ["Hamilton Parish", 5862, 32.342, -64.73],
+      ["Paget Parish", 5702, 32.28, -64.783],
+      ["St George's Parish", 5659, 32.372, -64.698],
+      ["Smith's Parish", 5406, 32.314, -64.739],
+      ["Saint George", 1896, 32.382, -64.678],
+      ["Somerset", 1000, 32.298, -64.868]
+    ]
+  },
+  "BRB": {
+    "source": "https://www.geonames.org/BB/largest-cities-in-barbados.html",
+    "rows": [
+      ["Bridgetown", 98511, 13.107, -59.62],
+      ["White Hill", 5139, 13.214, -59.581],
+      ["Speightstown", 3634, 13.251, -59.644],
+      ["Oistins", 2285, 13.071, -59.546],
+      ["Bathsheba", 1765, 13.211, -59.526],
+      ["Hastings", 1500, 13.075, -59.597],
+      ["Mile and a Quarter", 1382, 13.266, -59.622],
+      ["Holetown", 1350, 13.187, -59.638],
+      ["Six Cross Roads", 1005, 13.118, -59.477],
+      ["Crane", 935, 13.105, -59.449]
+    ]
+  },
+  "BRN": {
+    "source": "https://www.geonames.org/BN/largest-cities-in-brunei.html",
+    "rows": [
+      ["Bandar Seri Begawan", 64409, 4.89, 114.94],
+      ["Sengkurong", 40972, 4.883, 114.833],
+      ["Mentiri", 39324, 4.971, 115.021],
+      ["Kuala Belait", 31178, 4.584, 114.231],
+      ["Tutong", 19151, 4.803, 114.649],
+      ["Serasa", 18569, 5.018, 115.058],
+      ["Liang", 16813, 4.677, 114.496],
+      ["Perumahan Negara Panchor", 13358, 4.967, 115.017],
+      ["Telamba", 13253, 4.73, 114.567],
+      ["Telisai", 13253, 4.736, 114.563]
+    ]
+  },
+  "COM": {
+    "source": "https://www.geonames.org/KM/largest-cities-in-comoros.html",
+    "rows": [
+      ["Moroni", 74749, -11.702, 43.255],
+      ["Moutsamoudou", 26313, -12.167, 44.399],
+      ["Fomboni", 17291, -12.288, 43.743],
+      ["Tsimbeo", 12590, -12.206, 44.465],
+      ["Domoni", 12262, -12.261, 44.529],
+      ["Mirontsi", 11955, -12.16, 44.41],
+      ["Adda-Douéni", 10858, -12.293, 44.497],
+      ["Ouani", 10073, -12.136, 44.425],
+      ["Nkourani", 10000, -11.39, 43.288],
+      ["Sima", 8737, -12.196, 44.277]
+    ]
+  },
+  "CPV": {
+    "source": "https://www.geonames.org/CV/largest-cities-in-cabo-verde.html",
+    "rows": [
+      ["Praia", 137868, 14.932, -23.513],
+      ["Mindelo", 69013, 16.89, -24.98],
+      ["Espargos", 24500, 16.755, -22.945],
+      ["Assomada", 21297, 15.1, -23.683],
+      ["Tarrafal", 13483, 15.279, -23.752],
+      ["Porto Novo", 11138, 17.02, -25.065],
+      ["Sal Rei", 10936, 16.176, -22.917],
+      ["São Filipe", 10097, 14.896, -24.496],
+      ["Pedra Badejo", 10038, 15.137, -23.531],
+      ["Santa Cruz", 9488, 15.134, -23.559]
+    ]
+  },
+  "CUW": {
+    "source": "https://www.geonames.org/CW/largest-cities-in-curacao.html",
+    "rows": [
+      ["Willemstad", 125000, 12.122, -68.886],
+      ["Bandariba", 20838, 12.093, -68.831],
+      ["Bandabou", 13125, 12.272, -69.065],
+      ["St. Michiel", 5732, 12.143, -68.995],
+      ["Santa Rosa", 5198, 12.117, -68.883],
+      ["Sint Michiel Liber", 5138, 12.15, -68.983],
+      ["Brievengat", 4695, 12.15, -68.9],
+      ["Tera Kora", 4388, 12.224, -69.029],
+      ["Barber", 2424, 12.29, -69.074],
+      ["Dorp Soto", 2233, 12.277, -69.112]
+    ]
+  },
+  "CYM": {
+    "source": "https://www.geonames.org/KY/largest-cities-in-cayman-islands.html",
+    "rows": [
+      ["George Town", 29370, 19.287, -81.374],
+      ["West Bay", 15335, 19.382, -81.393],
+      ["Bodden Town", 14845, 19.276, -81.254],
+      ["Channel Land", 12623, 19.344, -81.218],
+      ["Midland Acres", 12410, 19.299, -81.221],
+      ["Further Ground", 12028, 19.341, -81.199],
+      ["The Mountain", 12028, 19.331, -81.199],
+      ["North Sound Estates", 11249, 19.293, -81.302],
+      ["Breakers", 11247, 19.296, -81.198],
+      ["Frank Sound", 11007, 19.302, -81.182]
+    ]
+  },
+  "DMA": {
+    "source": "https://www.geonames.org/DM/largest-cities-in-dominica.html",
+    "rows": [
+      ["Roseau", 16571, 15.302, -61.388],
+      ["Portsmouth", 3633, 15.583, -61.456],
+      ["Marigot", 2669, 15.537, -61.282],
+      ["Berekua", 2608, 15.233, -61.317],
+      ["Mahaut", 2369, 15.364, -61.397],
+      ["Saint Joseph", 2184, 15.406, -61.424],
+      ["Wesley", 1933, 15.567, -61.317],
+      ["Massacre", 1552, 15.347, -61.392],
+      ["Soufrière", 1416, 15.234, -61.359],
+      ["Salisbury", 1413, 15.437, -61.436]
+    ]
+  },
+  "FRO": {
+    "source": "https://www.geonames.org/FO/largest-cities-in-faroe-islands.html",
+    "rows": [
+      ["Tórshavn", 13200, 62.01, -6.772],
+      ["Klaksvík", 5013, 62.227, -6.589],
+      ["Hoyvík", 4712, 62.034, -6.781],
+      ["Argir", 2504, 61.996, -6.772],
+      ["Fuglafjørður", 1542, 62.244, -6.814],
+      ["Vágur", 1333, 61.473, -6.812],
+      ["Vestmanna", 1260, 62.154, -7.173],
+      ["Við Sjógv", 1158, 62.12, -6.75],
+      ["Sørvágur", 1148, 62.072, -7.307],
+      ["Saltangará", 1116, 62.116, -6.718]
+    ]
+  },
+  "FSM": {
+    "source": "https://www.geonames.org/FM/largest-cities-in-micronesia.html",
+    "rows": [
+      ["Weno", 13856, 7.446, 151.841],
+      ["Tofol", 9686, 5.325, 163.008],
+      ["Colonia", 7371, 9.516, 138.122],
+      ["Palikir", 6942, 6.925, 158.161],
+      ["Kolonia", 6074, 6.964, 158.206],
+      ["Kolonia Town", 5681, 6.964, 158.206],
+      ["Lelu", 1509, 5.334, 163.022],
+      ["Malem", 1039, 5.286, 163.026],
+      ["Nema", 995, 6.989, 152.574],
+      ["Lukunor Village", 927, 5.507, 153.821]
+    ]
+  },
+  "GRD": {
+    "source": "https://www.geonames.org/GD/largest-cities-in-grenada.html",
+    "rows": [
+      ["Saint George's", 7500, 12.053, -61.752],
+      ["Gouyave", 3378, 12.165, -61.73],
+      ["Grenville", 2476, 12.123, -61.625],
+      ["Grand Roy", 2400, 12.132, -61.745],
+      ["Victoria", 2256, 12.19, -61.707],
+      ["Saint David’s", 1321, 12.049, -61.669],
+      ["Sauteurs", 1320, 12.218, -61.639],
+      ["Upper La Taste", 1300, 12.193, -61.618],
+      ["Hillsborough", 1000, 12.483, -61.456],
+      ["Tivoli", 700, 12.173, -61.616]
+    ]
+  },
+  "GUM": {
+    "source": "https://www.geonames.org/GU/largest-cities-in-guam.html",
+    "rows": [
+      ["Dededo Village", 44943, 13.518, 144.839],
+      ["Yigo Village", 20539, 13.536, 144.889],
+      ["Tamuning-Tumon-Harmon Village", 19685, 13.488, 144.781],
+      ["Mangilao Village", 15191, 13.448, 144.801],
+      ["Barrigada Village", 8875, 13.469, 144.799],
+      ["Santa Rita Village", 7500, 13.386, 144.672],
+      ["Mongmong-Toto-Maite Village", 6825, 13.469, 144.782],
+      ["Chalan Pago-Ordot Village", 6822, 13.447, 144.759],
+      ["Yona Village", 6484, 13.41, 144.777],
+      ["Agana Heights Village", 3940, 13.466, 144.748]
+    ]
+  },
+  "IMN": {
+    "source": "https://www.geonames.org/IM/largest-cities-in-isle-of-man.html",
+    "rows": [
+      ["Douglas", 26218, 54.15, -4.483],
+      ["Ramsey", 7845, 54.323, -4.385],
+      ["Peel", 5374, 54.222, -4.691],
+      ["Port Erin", 3530, 54.085, -4.751],
+      ["Castletown", 3100, 54.074, -4.654],
+      ["Laxey", 1768, 54.23, -4.4],
+      ["Colby", 289, 54.097, -4.706]
+    ]
+  },
+  "KIR": {
+    "source": "https://www.geonames.org/KI/largest-cities-in-kiribati.html",
+    "rows": [
+      ["Tarawa", 40311, 1.328, 172.977],
+      ["Betio Village", 12509, 1.358, 172.921],
+      ["Bikenibeu Village", 6170, 1.367, 173.124],
+      ["Teaoraereke Village", 3939, 1.333, 173.012],
+      ["Bairiki Village", 2766, 1.329, 172.975],
+      ["Eita Village", 2299, 1.362, 173.081],
+      ["Bonriki Village", 2119, 1.381, 173.139],
+      ["Temaiku Village", 2011, 1.363, 173.162],
+      ["Tabwakea Village", 1881, 2.016, -157.488],
+      ["Makin Village", 1834, 3.364, 172.984]
+    ]
+  },
+  "KNA": {
+    "source": "https://www.geonames.org/KN/largest-cities-in-saint-kitts-and-nevis.html",
+    "rows": [
+      ["Basseterre", 12920, 17.296, -62.725],
+      ["Sandy Point Town", 3140, 17.359, -62.849],
+      ["Fig Tree", 2922, 17.126, -62.603],
+      ["Market Shop", 2568, 17.132, -62.573],
+      ["Saint Paul’s", 2460, 17.406, -62.836],
+      ["Middle Island", 2332, 17.326, -62.811],
+      ["Nicola Town", 2059, 17.38, -62.753],
+      ["Trinity", 1692, 17.3, -62.776],
+      ["Old Road Town", 1647, 17.322, -62.803],
+      ["Charlestown", 1538, 17.133, -62.617]
+    ]
+  },
+  "LCA": {
+    "source": "https://www.geonames.org/LC/largest-cities-in-saint-lucia.html",
+    "rows": [
+      ["Gros Islet", 25210, 14.067, -60.95],
+      ["Castries", 20000, 13.996, -61.006],
+      ["Bisee", 12980, 14.024, -60.974],
+      ["Dennery", 12589, 13.914, -60.891],
+      ["Laborie", 6701, 13.75, -60.983],
+      ["Choiseul", 6098, 13.773, -61.049],
+      ["Vieux Fort", 4574, 13.717, -60.95],
+      ["Micoud", 3406, 13.817, -60.9],
+      ["Soufrière", 2918, 13.856, -61.057],
+      ["Ciceron", 2471, 13.99, -61.008]
+    ]
+  },
+  "LIE": {
+    "source": "https://www.geonames.org/LI/largest-cities-in-liechtenstein.html",
+    "rows": [
+      ["Schaan", 5998, 47.165, 9.509],
+      ["Triesen", 5230, 47.108, 9.528],
+      ["Vaduz", 5197, 47.142, 9.522],
+      ["Balzers", 4628, 47.067, 9.504],
+      ["Eschen", 4459, 47.211, 9.522],
+      ["Mauren", 4404, 47.218, 9.544],
+      ["Triesenberg", 2643, 47.118, 9.542],
+      ["Ruggell", 2295, 47.238, 9.525],
+      ["Bendern", 1664, 47.212, 9.507],
+      ["Gamprin", 1663, 47.22, 9.509]
+    ]
+  },
+  "LUX": {
+    "source": "https://www.geonames.org/LU/largest-cities-in-luxembourg.html",
+    "rows": [
+      ["Luxembourg", 76684, 49.61, 6.133],
+      ["Esch-sur-Alzette", 36625, 49.496, 5.981],
+      ["Dudelange", 18013, 49.481, 6.088],
+      ["Belvaux", 8329, 49.51, 5.924],
+      ["Schifflange", 8155, 49.506, 6.013],
+      ["Walferdange", 7819, 49.663, 6.132],
+      ["Rodange", 7774, 49.546, 5.841],
+      ["Bettembourg", 7437, 49.519, 6.103],
+      ["Diekirch", 7295, 49.867, 6.155],
+      ["Pétange", 7187, 49.558, 5.881]
+    ]
+  },
+  "MDV": {
+    "source": "https://www.geonames.org/MV/largest-cities-in-maldives.html",
+    "rows": [
+      ["Male", 103693, 4.175, 73.509],
+      ["Fuvahmulah", 11140, -0.299, 73.424],
+      ["Hithadhoo", 9927, -0.6, 73.083],
+      ["Kulhudhuffushi", 9500, 6.622, 73.07],
+      ["Thinadhoo", 6376, 0.531, 73],
+      ["Naifaru", 5044, 5.444, 73.366],
+      ["Hulhumale", 5000, 4.212, 73.54],
+      ["Dhihdhoo", 3039, 6.887, 73.114],
+      ["Maafushi", 3000, 3.942, 73.491],
+      ["Viligili", 2925, 0.759, 73.433]
+    ]
+  },
+  "MHL": {
+    "source": "https://www.geonames.org/MH/largest-cities-in-marshall-islands.html",
+    "rows": [
+      ["Majuro", 25400, 7.09, 171.38],
+      ["Dalap-Uliga-Dorrit", 20301, 7.087, 171.377],
+      ["Ebaye", 15000, 8.775, 167.739],
+      ["Arno", 2068, 7.067, 171.554],
+      ["Laura", 1547, 7.147, 171.037],
+      ["Jabor", 1200, 5.921, 169.643],
+      ["Wotje", 880, 9.454, 170.237],
+      ["Mili", 854, 6.081, 171.735],
+      ["Namdrik", 814, 5.599, 168.103],
+      ["Ebon", 714, 4.582, 168.696]
+    ]
+  },
+  "MKD": {
+    "source": "https://www.geonames.org/MK/largest-cities-in-north-macedonia.html",
+    "rows": [
+      ["Skopje", 474889, 41.996, 21.431],
+      ["Kumanovo", 75051, 42.133, 21.716],
+      ["Prilep", 73814, 41.346, 21.554],
+      ["Bitola", 69287, 41.032, 21.336],
+      ["Čair", 64773, 42.015, 21.441],
+      ["Tetovo", 63176, 42.01, 20.971],
+      ["Kisela Voda", 58216, 41.949, 21.503],
+      ["Veles", 57873, 41.717, 21.772],
+      ["Gostivar", 50974, 41.796, 20.908],
+      ["Shtip", 48279, 41.746, 22.196]
+    ]
+  },
+  "MLT": {
+    "source": "https://www.geonames.org/MT/largest-cities-in-malta.html",
+    "rows": [
+      ["San Pawl il-Baħar", 32042, 35.951, 14.416],
+      ["Birkirkara", 24356, 35.897, 14.461],
+      ["Mosta", 23482, 35.909, 14.426],
+      ["Sliema", 22591, 35.912, 14.502],
+      ["Qormi", 16801, 35.876, 14.472],
+      ["Żabbar", 15648, 35.877, 14.536],
+      ["Naxxar", 14890, 35.914, 14.444],
+      ["San Ġwann", 14720, 35.906, 14.476],
+      ["Swieqi", 14452, 35.922, 14.48],
+      ["San Ġiljan", 13792, 35.918, 14.49]
+    ]
+  },
+  "MNE": {
+    "source": "https://www.geonames.org/ME/largest-cities-in-montenegro.html",
+    "rows": [
+      ["Podgorica", 236852, 42.441, 19.263],
+      ["Nikšić", 58212, 42.773, 18.944],
+      ["Herceg Novi", 19536, 42.453, 18.538],
+      ["Pljevlja", 19489, 43.357, 19.358],
+      ["Budva", 18000, 42.287, 18.839],
+      ["Bar", 15868, 42.094, 19.098],
+      ["Bijelo Polje", 15400, 43.038, 19.748],
+      ["Cetinje", 15137, 42.391, 18.914],
+      ["Berane", 11073, 42.843, 19.873],
+      ["Ulcinj", 10828, 41.929, 19.224]
+    ]
+  },
+  "MNP": {
+    "source": "https://www.geonames.org/MP/largest-cities-in-northern-mariana-islands.html",
+    "rows": [
+      ["Saipan", 48220, 15.212, 145.754],
+      ["San Jose Village", 15000, 14.968, 145.62],
+      ["Garapan", 3096, 15.211, 145.72],
+      ["Chalan Piao village", 1338, 15.141, 145.7],
+      ["Fananganan village", 1129, 15.205, 145.728],
+      ["Chalan Laulau Village", 1087, 15.181, 145.714],
+      ["Capitol Hill Village", 979, 15.208, 145.753],
+      ["I Liyang", 898, 15.193, 145.717],
+      ["Songsong", 593, 14.14, 145.141],
+      ["Pagan Village", 50, 18.125, 145.759]
+    ]
+  },
+  "MUS": {
+    "source": "https://www.geonames.org/MU/largest-cities-in-mauritius.html",
+    "rows": [
+      ["Port Louis", 155226, -20.162, 57.499],
+      ["Vacoas", 115289, -20.298, 57.478],
+      ["Beau Bassin-Rose Hill", 111355, -20.233, 57.466],
+      ["Curepipe", 78618, -20.316, 57.526],
+      ["Quatre Bornes", 77308, -20.264, 57.479],
+      ["Triolet", 24361, -20.058, 57.55],
+      ["Goodlands", 21063, -20.038, 57.651],
+      ["Bel Air Rivière Sèche", 18036, -20.258, 57.75],
+      ["Bambous", 17818, -20.257, 57.406],
+      ["Centre de Flacq", 17710, -20.19, 57.714]
+    ]
+  },
+  "NCL": {
+    "source": "https://www.geonames.org/NC/largest-cities-in-new-caledonia.html",
+    "rows": [
+      ["Nouméa", 93060, -22.274, 166.449],
+      ["Mont-Dore", 24680, -22.263, 166.566],
+      ["Dumbéa", 19346, -22.158, 166.457],
+      ["Païta", 12617, -22.131, 166.357],
+      ["Wé", 10375, -20.917, 167.265],
+      ["Tadine", 7492, -21.548, 167.88],
+      ["Bourail", 5531, -21.567, 165.497],
+      ["Poindimié", 5006, -20.937, 165.331],
+      ["Koné", 4572, -21.06, 164.866],
+      ["Houaïlou", 4562, -21.283, 165.617]
+    ]
+  },
+  "PLW": {
+    "source": "https://www.geonames.org/PW/largest-cities-in-palau.html",
+    "rows": [
+      ["Koror", 14000, 7.34, 134.473],
+      ["Koror Town", 12676, 7.343, 134.479],
+      ["Ngerbeched Hamlet", 1404, 7.332, 134.476],
+      ["Ngerchemai Hamlet", 1376, 7.35, 134.489],
+      ["Ngermid Hamlet", 1045, 7.34, 134.502],
+      ["Meyungs Hamlet", 938, 7.354, 134.46],
+      ["Kloulklubed", 702, 7.042, 134.256],
+      ["Ngerekebesang Hamlet", 693, 7.354, 134.446],
+      ["Iyebukel Hamlet", 640, 7.349, 134.486],
+      ["Ngerkeseuaol Hamlet", 639, 7.343, 134.489]
+    ]
+  },
+  "PYF": {
+    "source": "https://www.geonames.org/PF/largest-cities-in-french-polynesia.html",
+    "rows": [
+      ["Faaa", 29851, -17.559, -149.604],
+      ["Papeete", 26357, -17.535, -149.568],
+      ["Punaauia", 25750, -17.633, -149.6],
+      ["Pirae", 14475, -17.53, -149.551],
+      ["Mahina", 14369, -17.506, -149.489],
+      ["Paea", 12084, -17.683, -149.583],
+      ["Papao", 10360, -17.75, -149.55],
+      ["Arue", 9458, -17.528, -149.534],
+      ["Vaitoare", 5946, -16.676, -151.457],
+      ["Afaahiti", 5186, -17.744, -149.324]
+    ]
+  },
+  "QAT": {
+    "source": "https://www.geonames.org/QA/largest-cities-in-qatar.html",
+    "rows": [
+      ["Doha", 344939, 25.285, 51.531],
+      ["Ar Rayyān", 272465, 25.292, 51.424],
+      ["Lusail", 198600, 25.418, 51.508],
+      ["Az̧ Z̧a‘āyin", 54339, 25.577, 51.483],
+      ["Umm Ghuwaylīnah", 39457, 25.587, 51.15],
+      ["Umm Şalāl Muḩammad", 29391, 25.415, 51.406],
+      ["Mu‘aydhir Rawḑat Rāshid", 27569, 25.262, 51.397],
+      ["Al Wakrah", 26436, 25.172, 51.603],
+      ["Nu‘ayjah", 19975, 25.246, 51.532],
+      ["Al Khawr", 18923, 25.684, 51.506]
+    ]
+  },
+  "SLB": {
+    "source": "https://www.geonames.org/SB/largest-cities-in-solomon-islands.html",
+    "rows": [
+      ["Honiara", 56298, -9.433, 159.95],
+      ["Panatina", 32712, -9.432, 160.006],
+      ["Tandai", 24592, -9.447, 159.945],
+      ["Malango", 15560, -9.425, 160.053],
+      ["Malango", 10532, -9.695, 159.717],
+      ["Noro", 7204, -8.223, 157.2],
+      ["Gizo", 7177, -8.103, 156.842],
+      ["Auki", 7020, -8.768, 160.698],
+      ["Munda", 3144, -8.328, 157.267],
+      ["Buala", 2700, -8.145, 159.592]
+    ]
+  },
+  "SMR": {
+    "source": "https://www.geonames.org/SM/largest-cities-in-san-marino.html",
+    "rows": [
+      ["Serravalle", 9258, 43.969, 12.482],
+      ["Dogana", 7000, 43.98, 12.491],
+      ["Valdragone", 6983, 43.94, 12.456],
+      ["Borgo Maggiore", 6424, 43.942, 12.447],
+      ["San Marino", 4500, 43.937, 12.446],
+      ["Domagnano", 3161, 43.95, 12.468],
+      ["Fiorentino", 2510, 43.91, 12.457],
+      ["Cailungo", 2076, 43.952, 12.454],
+      ["Murata", 1580, 43.92, 12.451],
+      ["Acquaviva", 1530, 43.946, 12.418]
+    ]
+  },
+  "STP": {
+    "source": "https://www.geonames.org/ST/largest-cities-in-sao-tome-and-principe.html",
+    "rows": [
+      ["São Tomé", 53300, 0.338, 6.73],
+      ["Neves", 8391, 0.357, 6.549],
+      ["Água Izé", 7445, 0.22, 6.728],
+      ["Folha Fede", 6685, 0.284, 6.684],
+      ["Riboque", 4640, 0.335, 6.723],
+      ["Almas", 4601, 0.299, 6.745],
+      ["Pantufo", 3977, 0.315, 6.743],
+      ["Dona Eugénia", 3605, 0.14, 6.611],
+      ["Rosema", 2587, 0.351, 6.569],
+      ["Bombom", 1754, 0.311, 6.728]
+    ]
+  },
+  "SVN": {
+    "source": "https://www.geonames.org/SI/largest-cities-in-slovenia.html",
+    "rows": [
+      ["Ljubljana", 272220, 46.051, 14.505],
+      ["Maribor", 96209, 46.556, 15.646],
+      ["Celje", 38059, 46.231, 15.26],
+      ["Kranj", 37966, 46.239, 14.356],
+      ["Koper", 25753, 45.548, 13.73],
+      ["Novo Mesto", 24446, 45.804, 15.169],
+      ["Velenje", 24327, 46.357, 15.113],
+      ["Ptuj", 17984, 46.42, 15.87],
+      ["Trbovlje", 15163, 46.154, 15.052],
+      ["Kamnik", 13644, 46.226, 14.612]
+    ]
+  },
+  "SYC": {
+    "source": "https://www.geonames.org/SC/largest-cities-in-seychelles.html",
+    "rows": [
+      ["Victoria", 22881, -4.62, 55.455],
+      ["Cascade", 7263, -4.669, 55.5],
+      ["Perseverance", 6209, -4.604, 55.464],
+      ["Baie Sainte Anne", 5063, -4.32, 55.753],
+      ["Baie Lazare", 4795, -4.75, 55.475],
+      ["Anse aux Pins", 4685, -4.686, 55.522],
+      ["Glacis", 4496, -4.576, 55.437],
+      ["Grand'Anse", 4344, -4.331, 55.722],
+      ["English River", 4236, -4.614, 55.455],
+      ["Anse Boileau", 4183, -4.717, 55.483]
+    ]
+  },
+  "TCA": {
+    "source": "https://www.geonames.org/TC/largest-cities-in-turks-and-caicos-islands.html",
+    "rows": [
+      ["Providenciales", 23769, 21.783, -72.252],
+      ["Cockburn Town", 3720, 21.461, -71.142],
+      ["Five Cays Settlement", 3592, 21.757, -72.268],
+      ["Wheeland", 3210, 21.814, -72.282],
+      ["The Bight Settlements", 2288, 21.78, -72.204],
+      ["Kew", 1477, 21.913, -71.993],
+      ["Blue Hills Settlements", 1156, 21.807, -72.277],
+      ["Cockburn Harbour", 811, 21.493, -71.533],
+      ["Palm Grove", 664, 21.452, -71.144],
+      ["Bottle Creek Settlements", 645, 21.884, -71.922]
+    ]
+  },
+  "TLS": {
+    "source": "https://www.geonames.org/TL/largest-cities-in-timor-leste.html",
+    "rows": [
+      ["Dili", 150000, -8.559, 125.574],
+      ["Maliana", 22000, -8.992, 125.22],
+      ["Suai", 21539, -9.313, 125.256],
+      ["Likisá", 19000, -8.588, 125.342],
+      ["Aileu", 17356, -8.728, 125.566],
+      ["Lospalos", 17186, -8.522, 126.998],
+      ["Atsabe", 16304, -8.925, 125.398],
+      ["Maubara", 16300, -8.612, 125.206],
+      ["Venilale", 16000, -8.643, 126.378],
+      ["Baukau", 16000, -8.476, 126.456]
+    ]
+  },
+  "TON": {
+    "source": "https://www.geonames.org/TO/largest-cities-in-tonga.html",
+    "rows": [
+      ["Nuku‘alofa", 22400, -21.137, -175.201],
+      ["Mu‘a", 3900, -21.182, -175.118],
+      ["Neiafu", 3825, -18.651, -173.984],
+      ["Haveluloto", 3473, -21.152, -175.213],
+      ["Tofoa-Koloua", 3467, -21.156, -175.229],
+      ["Vainī", 3295, -21.193, -175.177],
+      ["Ha'ateiho", 2627, -21.178, -175.233],
+      ["Popua", 2335, -21.153, -175.179],
+      ["Nukunuku", 2104, -21.133, -175.3],
+      ["Fangale’ounga", 2016, -19.753, -174.323]
+    ]
+  },
+  "TTO": {
+    "source": "https://www.geonames.org/TT/largest-cities-in-trinidad-and-tobago.html",
+    "rows": [
+      ["Chaguanas", 67433, 10.517, -61.417],
+      ["Mon Repos", 56380, 10.28, -61.446],
+      ["San Fernando", 55419, 10.28, -61.468],
+      ["Port of Spain", 49031, 10.667, -61.519],
+      ["Rio Claro", 35650, 10.306, -61.176],
+      ["Arima", 35000, 10.637, -61.282],
+      ["Marabella", 26700, 10.306, -61.447],
+      ["Diego Martin", 25370, 10.721, -61.566],
+      ["Laventille", 21000, 10.649, -61.499],
+      ["Point Fortin", 19056, 10.174, -61.684]
+    ]
+  },
+  "TUV": {
+    "source": "https://www.geonames.org/TV/largest-cities-in-tuvalu.html",
+    "rows": [
+      ["Funafuti", 6320, -8.524, 179.194],
+      ["Savave Village", 586, -8.027, 178.314],
+      ["Motufoua School", 506, -7.49, 178.693],
+      ["Teava Village", 439, -6.11, 177.335],
+      ["Tanrake Village", 408, -7.246, 177.145],
+      ["Tumaseu Village", 287, -7.488, 178.679],
+      ["Tokelau Village", 281, -6.285, 176.315],
+      ["Toga Village", 258, -6.288, 176.315],
+      ["Asau Village", 250, -7.49, 178.68],
+      ["Kulia Village", 224, -6.108, 177.334]
+    ]
+  },
+  "VCT": {
+    "source": "https://www.geonames.org/VC/largest-cities-in-saint-vincent-and-the-grenadines.html",
+    "rows": [
+      ["Kingstown", 24518, 13.155, -61.227],
+      ["Calliaqua", 24205, 13.129, -61.192],
+      ["Diamond", 1971, 13.141, -61.168],
+      ["Redemption", 1875, 13.164, -61.229],
+      ["Georgetown", 1680, 13.281, -61.118],
+      ["New Montrose", 1598, 13.163, -61.231],
+      ["Greiggs", 1476, 13.211, -61.163],
+      ["Byera Village", 1365, 13.256, -61.12],
+      ["Questelles", 1163, 13.176, -61.249],
+      ["Petit Bordel", 1084, 13.287, -61.245]
+    ]
+  },
+  "VIR": {
+    "source": "https://www.geonames.org/VI/largest-cities-in-u-s-virgin-islands.html",
+    "rows": [
+      ["Saint Croix", 50601, 17.728, -64.747],
+      ["Charlotte Amalie", 20000, 18.342, -64.931],
+      ["Tutu", 5519, 18.339, -64.887],
+      ["Cruz Bay", 2743, 18.331, -64.794],
+      ["Christiansted", 1866, 17.747, -64.706],
+      ["Altona", 1316, 18.339, -64.949],
+      ["Coral Bay", 615, 18.348, -64.713],
+      ["Frederiksted", 528, 17.712, -64.882]
+    ]
+  },
+  "VUT": {
+    "source": "https://www.geonames.org/VU/largest-cities-in-vanuatu.html",
+    "rows": [
+      ["Port-Vila", 35901, -17.736, 168.314],
+      ["Luganville", 13397, -15.52, 167.162],
+      ["Norsup", 2998, -16.065, 167.397],
+      ["Pango", 2485, -17.783, 168.283],
+      ["Isangel", 1437, -19.542, 169.282],
+      ["Port-Olry", 1300, -15.042, 167.073],
+      ["Sola", 1171, -13.876, 167.552],
+      ["Hog Harbour", 1000, -15.133, 167.1],
+      ["Lakatoro", 705, -16.1, 167.416],
+      ["Fanla", 250, -16.133, 168.133]
+    ]
+  },
+  "WSM": {
+    "source": "https://www.geonames.org/WS/largest-cities-in-samoa.html",
+    "rows": [
+      ["Apia", 40407, -13.833, -171.767],
+      ["Palauli", 9300, -13.759, -172.299],
+      ["Vaitele", 7972, -13.829, -171.806],
+      ["Asau", 6643, -13.52, -172.638],
+      ["Mulifanua", 4508, -13.832, -172.036],
+      ["Sale’imoa", 3816, -13.803, -171.891],
+      ["Vaiusu", 2686, -13.827, -171.793],
+      ["Siusega", 2618, -13.844, -171.814],
+      ["Faleula", 2592, -13.795, -171.831],
+      ["Vaimoso", 2465, -13.837, -171.777]
+    ]
+  },
+  "XKX": {
+    "source": "https://www.geonames.org/XK/largest-cities-in-kosovo.html",
+    "rows": [
+      ["Pristina", 550000, 42.673, 21.167],
+      ["Prizren", 171464, 42.214, 20.74],
+      ["Mitrovicë", 107045, 42.883, 20.867],
+      ["Gjakovë", 94158, 42.38, 20.431],
+      ["Suva Reka", 72229, 42.359, 20.825],
+      ["Ferizaj", 59504, 42.371, 21.155],
+      ["Glogovac", 58579, 42.628, 20.894],
+      ["Gjilan", 51912, 42.46, 21.47],
+      ["Deçan", 50500, 42.54, 20.288],
+      ["Pejë", 48962, 42.659, 20.288]
+    ]
+  }
+}
