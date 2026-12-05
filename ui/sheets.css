@@ -1,0 +1,385 @@
+/* Game sheets share one frame. Only the body scrolls, so navigation stays within reach. */
+#dialog {
+  --sheet: #1c1f2b;
+  --surface: #222635;
+  --edge: #3c4254;
+  --quiet: #b5bac9;
+  --ink: #f4f0ea;
+  --accent: #eba06a;
+  width: min(510px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(82dvh, 780px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 2px solid var(--edge);
+  border-radius: 5px;
+  box-shadow: 0 16px 64px #0009;
+}
+#dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#dialog.wide-modal,
+#dialog.finance-dialog {
+  width: min(710px, calc(100vw - 28px));
+}
+#dialog::backdrop {
+  background: #070a124f;
+  backdrop-filter: blur(1.3px);
+}
+#dialog .dialog-head {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 54px;
+  padding: 9px 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid var(--edge);
+  background: #242837;
+}
+#dialog .dialog-head h2 {
+  margin: 0;
+  margin-right: auto;
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+#dialog .dialog-head h2:focus {
+  outline: none;
+}
+#dialog .dialog-head button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  padding: 0;
+  font:
+    22px/1 system-ui,
+    sans-serif;
+  color: #dddfe6;
+  background: #2b3040;
+  border: 1px solid #474e62;
+  border-radius: 3px;
+}
+#dialog .dialog-head button:hover {
+  background: #373d50;
+  color: white;
+}
+#dialog .dialog-body {
+  min-height: 0;
+  padding: 16px 18px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #545a70 transparent;
+}
+#dialog
+  :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex="0"]
+  ):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#dialog :is(h1, h2, h3, h4) {
+  color: var(--ink);
+}
+#dialog .sheet-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+#dialog .sheet-section,
+#dialog .sheet-stack > .card {
+  min-width: 0;
+  background: #222533;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  padding: 12px 14px;
+}
+#dialog .sheet-section h3,
+#dialog .sheet-section .asset-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: #f2d0af;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#dialog .sheet-section > p,
+#dialog .sheet-intro,
+#dialog .sheet-empty,
+#dialog .sheet-section .field-note {
+  color: var(--quiet);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 6px 0 10px;
+}
+#dialog .sheet-empty {
+  padding: 12px;
+  background: #242836;
+  border-left: 2px solid #777f97;
+}
+#dialog .sheet-count {
+  font-size: 12px;
+  color: var(--quiet);
+  margin: 10px 0;
+}
+#dialog .sheet-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#dialog .sheet-links,
+#dialog .kin-list {
+  display: grid;
+  gap: 6px;
+}
+#dialog .sheet-links button,
+#dialog .kin-list .person-tile {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 9px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: #292d3c;
+  color: var(--ink);
+}
+#dialog .sheet-links button > span,
+#dialog .kin-list .person-tile > span:not(.portrait) {
+  flex: 1;
+  min-width: 0;
+}
+#dialog .sheet-links strong,
+#dialog .sheet-links small,
+#dialog .kin-list strong,
+#dialog .kin-list small {
+  display: block;
+}
+#dialog .sheet-links small,
+#dialog .kin-list small {
+  color: var(--quiet);
+  font-size: 12px;
+}
+#dialog .sheet-links button:hover,
+#dialog .kin-list .person-tile:hover {
+  background: #34394c;
+}
+#dialog .kin-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+}
+#dialog .sheet-start {
+  width: 100%;
+  margin: 0;
+}
+#dialog .setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+#dialog .setting-row strong,
+#dialog .setting-row small {
+  display: block;
+}
+.setting-row small {
+  color: var(--quiet);
+  font-size: 12px;
+}
+#dialog .statrow {
+  border-color: var(--edge);
+  padding: 7px 0;
+  gap: 14px;
+}
+#dialog .statrow > span {
+  color: var(--quiet);
+  min-width: 0;
+  flex: 1;
+}
+#dialog .statrow > b {
+  color: var(--ink);
+  text-align: right;
+  max-width: 62%;
+  overflow-wrap: break-word;
+}
+#dialog .relative-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#dialog .relative-identity strong,
+#dialog .relative-identity small {
+  display: block;
+}
+#dialog .relative-identity small,
+.relative-links small {
+  color: var(--quiet);
+}
+#dialog .relative-links {
+  margin-top: 8px;
+}
+.relative-links div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.relative-links button {
+  background: #292e3c;
+  border: 1px solid #42495b;
+  color: #ece9e4;
+  padding: 4px 7px;
+  border-radius: 3px;
+}
+#dialog .chip-button.active,
+#dialog .asset-tabs .active {
+  color: #211c18;
+  background: var(--accent);
+  border-color: #d28b55;
+}
+#dialog .decision-sheet,
+#dialog .full-card.secondary-page {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+#dialog .event {
+  padding: 0;
+}
+#dialog .groups {
+  flex-wrap: wrap;
+}
+#dialog .map-info {
+  border: 1px solid var(--edge);
+  background: #252937;
+  border-radius: 3px;
+}
+#dialog .map-info h3 {
+  margin: 0;
+}
+#dialog .journal-search #journal-search {
+  width: 100%;
+}
+#dialog .journal-search .life-history {
+  max-height: 48dvh;
+}
+#dialog .peer-intro:empty {
+  display: none;
+}
+#dialog .peer-intro {
+  margin: 0 0 12px;
+}
+#dialog .wallet-modes {
+  margin-top: 0;
+}
+#dialog .sheet-section .budget-report {
+  margin-top: 10px;
+}
+#dialog .legacy-hint {
+  display: block;
+  padding-top: 5px;
+  color: var(--quiet);
+}
+.life-screen .lens-tabs {
+  align-items: center;
+  justify-content: space-between;
+}
+.life-screen .lens-tabs h1 {
+  font-size: 14px;
+  margin: 0;
+  padding: 6px 13px;
+  color: #241c18;
+  background: var(--orange);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.life-screen .lens-tabs nav {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+}
+.life-screen .lens-tabs nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+@media (max-width: 560px) {
+  #dialog,
+  #dialog.wide-modal,
+  #dialog.finance-dialog {
+    width: calc(100vw - 18px);
+    max-height: 87dvh;
+  }
+  #dialog .dialog-head {
+    padding: 7px 10px;
+    min-height: 46px;
+  }
+  #dialog .dialog-head h2 {
+    font-size: 17px;
+  }
+  #dialog .dialog-body {
+    padding: 12px;
+  }
+  #dialog .sheet-section,
+  #dialog .sheet-stack > .card {
+    padding: 10px;
+  }
+  #dialog .sheet-fields {
+    gap: 7px;
+  }
+  #dialog .statrow {
+    font-size: 13px;
+  }
+  #dialog .map-info {
+    padding: 12px;
+  }
+  .life-screen .lens-tabs nav {
+    flex: 1;
+  }
+  .life-screen .lens-tabs nav button {
+    font-size: 12px;
+  }
+  .life-screen .lens-tabs h1 {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 359px) {
+  .life-screen .lens-tabs nav button svg {
+    display: none;
+  }
+}
+.business-option,
+.heir-option {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line, #475467);
+  border-radius: 0.5rem;
+}
+.business-option p,
+.heir-option p {
+  margin: 0;
+}
+.heir-option + .heir-option {
+  margin-top: 0.55rem;
+}
