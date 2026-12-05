@@ -1,0 +1,10 @@
+{
+  "name": "vetvi-life-sim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python tools/serve.py",
+    "test": "node --test tests/*.test.js"
+  }
+}
