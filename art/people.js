@@ -34,7 +34,7 @@ const hash = (n) => {
 };
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
-function look(p) {
+export function look(p) {
   const sid = Number(p.seed) >>> 0;
   const swatch = skin[hash(sid + 33) % skin.length],
     suit = coats[hash(sid + 4) % coats.length];
@@ -47,8 +47,16 @@ function look(p) {
     coat: p.coat || suit[0],
     seam: p.seam || suit[1],
     style,
+    cut: hash(sid + 79) % 8,
+    jaw: hash(sid + 177) % 3,
+    frame: hash(sid + 89) % 4,
+    stature: 0.88 + (hash(sid + 103) % 6) * 0.05,
+    outfit: hash(sid + 193) % 5,
+    beard: p.gender === "m" && yrs >= 23 && hash(sid + 211) % 3 === 0,
     age: yrs,
-    glasses: p.glasses ?? (yrs >= 66 && sid % 3 === 0),
+    glasses:
+      p.glasses ??
+      ((yrs >= 10 && hash(sid + 45) % 9 === 0) || (yrs >= 66 && sid % 3 === 0)),
     long: p.long ?? (p.gender === "f" && style !== 4),
     hat: p.hat,
   };
@@ -72,14 +80,16 @@ function face(pen, p, t) {
   const r = pen,
     f = look(p),
     sleepy = Math.floor(t * 5 + ((Number(p.seed) >>> 0) % 31)) % 30 === 29;
-  r(-5, 1, 10, 11, f.hair);
-  r(-6, 3, 12, 7, f.hair);
+  const half = 4 + Number(f.jaw === 2),
+    high = f.jaw === 1 ? 1 : 0;
+  r(-half - 1, 1, 2 * half + 2, 9 + high, f.hair);
+  r(-half - 1, 3, 2 * half + 2, 6, f.hair);
   if (f.long) {
     r(-6, 7, 2, 7, f.hair);
     r(4, 7, 2, 7, f.hair);
   }
-  r(-4, 4, 8, 6, f.skin);
-  r(-3, 9, 6, 2, f.skin);
+  r(-half, 4, 2 * half, 6, f.skin);
+  r(-half + 1, 9, 2 * half - 2, 2 + high, f.skin);
   r(-5, 6, 1, 2, f.skin);
   r(4, 6, 1, 2, f.skin);
   r(-4, 8, 2, 1, f.cheek);
@@ -107,6 +117,39 @@ function face(pen, p, t) {
     r(-4, 0, 8, 2, f.hair);
     r(-4, 3, 5, 1, f.hair);
   }
+  if (f.cut === 0) {
+    r(-6, 1, 3, 5, f.hair);
+    r(-7, 2, 3, 3, f.hair);
+    r(-4, -1, 5, 3, f.hair);
+    r(1, -1, 4, 3, f.hair);
+    r(4, 1, 3, 4, f.hair);
+  } else if (f.cut === 1) {
+    r(-5, -1, 4, 3, f.hair);
+    r(-4, -3, 3, 3, f.hair);
+    r(-7, 4, 3, 4, f.hair);
+  } else if (f.cut === 2) {
+    r(4, 4, 3, 5, f.hair);
+    r(6, 7, 2, 5, f.hair);
+    r(5, 8, 3, 1, f.seam);
+  } else if (f.cut === 3) {
+    r(-4, 2, 8, 2, f.skin);
+    r(-3, 1, 6, 1, f.skin);
+    r(-5, 3, 1, 3, f.hair);
+  } else if (f.cut === 4) {
+    r(-5, 1, 3, 3, f.hair);
+    r(-2, 0, 4, 3, f.hair);
+    r(2, -2, 3, 5, f.hair);
+  } else if (f.cut === 5) {
+    r(-6, 4, 2, 8, f.hair);
+    r(4, 4, 2, 8, f.hair);
+    r(-6, 11, 2, 2, f.seam);
+    r(4, 11, 2, 2, f.seam);
+  }
+  if (f.beard) {
+    r(-3, 9, 6, 2, f.hair);
+    r(-2, 11, 4, 1, f.hair);
+    r(-1, 9, 2, 1, f.skin);
+  }
   if (f.hat) {
     r(-5, 1, 10, 3, f.hat);
     r(-4, 0, 7, 2, f.hat);
@@ -124,7 +167,7 @@ function face(pen, p, t) {
   return f;
 }
 
-function walk(ctx, person, x, ground, scale, time) {
+export function walk(ctx, person, x, ground, scale, time) {
   const age = person.age ?? 30;
   if (age < 2) {
     pram(ctx, person, x, ground, scale, time);
@@ -132,7 +175,9 @@ function walk(ctx, person, x, ground, scale, time) {
   }
   const child = age < 12,
     teen = age >= 12 && age < 18;
-  const s = scale * (child ? (age < 6 ? 0.68 : 0.8) : teen ? 0.9 : 1);
+  const f = look(person);
+  const s =
+    scale * f.stature * (child ? (age < 6 ? 0.68 : 0.8) : teen ? 0.9 : 1);
   const bob = Math.floor(time * 3.5 + ((person.seed ?? 0) % 4)) % 4;
   const feet = Math.round(ground),
     y = Math.round(feet - (23 + (child ? 0 : 1)) * s);
@@ -142,26 +187,88 @@ function walk(ctx, person, x, ground, scale, time) {
     y + (bob === 1 || bob === 3 ? Math.max(1, Math.round(s * 0.65)) : 0),
     s,
   );
-  const f = look(person),
-    step = bob === 0 ? 1 : bob === 2 ? -1 : 0;
+  const step = bob === 0 ? 1 : bob === 2 ? -1 : 0;
   // Shoes and trouser legs appear behind the short boxy shirt.
   const hip = child ? 17 : 18;
   r(-4, hip, 3, 5, shirtShadow);
   r(1, hip, 3, 5, shirtShadow);
   r(-4 - step, hip + 4, 3, 2, boot);
   r(1 + step, hip + 4, 3, 2, boot);
+  const shoulder = 4 + Math.min(2, f.frame),
+    hipWidth = f.frame === 3 ? 6 : shoulder - 1;
   r(-3, 11, 6, 3, f.coat);
-  r(-5, 12, 10, 6, f.coat);
+  r(-shoulder, 12, shoulder * 2, 4, f.coat);
+  r(-hipWidth, 16, hipWidth * 2, 3, f.coat);
   r(-4, 17, 8, 2, f.seam);
-  r(-6, 13 + step, 2, 3, f.coat);
-  r(4, 13 - step, 2, 3, f.coat);
-  r(-6, 16 + step, 2, 2, f.skin);
-  r(4, 16 - step, 2, 2, f.skin);
+  r(-shoulder - 1, 13 + step, 2, 3, f.coat);
+  r(shoulder - 1, 13 - step, 2, 3, f.coat);
+  r(-shoulder - 1, 16 + step, 2, 2, f.skin);
+  r(shoulder - 1, 16 - step, 2, 2, f.skin);
   r(-1, 11, 2, 1, f.skin);
+  wardrobe(r, person);
   face(r, person, time);
-  if (f.age >= 68) {
+  if (f.age >= 68 && (f.frame === 0 || f.frame === 3)) {
     r(5, 17, 3, 1, "#89745e");
     r(7, 17, 1, 7, "#89745e");
+  }
+}
+
+function wardrobe(r, p) {
+  const f = look(p);
+  if (p.uniform === "apron") {
+    r(-2, 12, 1, 3, "#806753");
+    r(2, 12, 1, 3, "#806753");
+    r(-3, 14, 7, 7, "#c4ae8e");
+    r(-1, 16, 3, 2, "#a18b70");
+    return;
+  }
+  if (p.uniform === "lab") {
+    r(-4, 12, 4, 7, "#edf0de");
+    r(1, 12, 4, 7, "#e3e8d9");
+    r(1, 15, 3, 1, "#8ca8ab");
+    return;
+  }
+  if (f.outfit === 0) {
+    r(-4, 12, 2, 8, f.seam);
+    r(2, 12, 2, 8, f.seam);
+    r(-1, 13, 2, 4, "#f2d9ae");
+  } else if (f.outfit === 1) {
+    r(-3, 12, 1, 4, shirtShadow);
+    r(2, 12, 1, 4, shirtShadow);
+    r(-3, 15, 6, 5, shirtShadow);
+  } else if (f.outfit === 2) {
+    r(-4, 12, 8, 2, "#dfbc8b");
+    r(2, 13, 2, 5, "#c49070");
+  } else if (f.outfit === 3) {
+    r(-5, 17, 10, 2, f.coat);
+    r(-6, 19, 12, 2, f.seam);
+  } else {
+    r(-5, 14, 10, 1, f.seam);
+    r(-5, 16, 10, 1, f.seam);
+  }
+  if (p.standard === "affluent") {
+    r(-4, 12, 3, 2, "#f6e9d5");
+    r(1, 12, 3, 2, "#f6e9d5");
+    r(-1, 13, 2, 4, "#344757");
+    r(2, 15, 2, 1, "#dbb977");
+  } else if (p.standard === "modest") {
+    r(-4, 15, 3, 2, "#ad927b");
+    r(2, 18, 2, 1, "#c5b397");
+  }
+  if (
+    [
+      "primary",
+      "tutor",
+      "mixed",
+      "upper",
+      "evening",
+      "university",
+      "parttime",
+      "bridge",
+    ].includes(p.education)
+  ) {
+    r(-4, 12, 1, 6, "#8a664f");
+    r(-6, 15, 3, 4, "#b98558");
   }
 }
 
@@ -182,8 +289,11 @@ function pram(ctx, p, x, y, s, time) {
   r(-5, 4 + bounce, 5, 3, f.skin);
   r(-4, 3 + bounce, 3, 2, f.skin);
   r(-2, 5 + bounce, 1, 1, boot);
+  r(-4, 3 + bounce, 2 + f.jaw, 1, f.hair);
+  if (f.cut % 2 === 0) r(-5, 2 + bounce, 5, 1, f.coat);
   r(-1, 5 + bounce, 6, 4, "#fff0c8");
   r(-7, 8 + bounce, 13, 2, f.coat);
+  if (p.standard === "affluent") r(-7, 8 + bounce, 13, 1, "#f5dfb0");
   r(-6, 10 + bounce, 11, 2, f.seam);
 }
 
@@ -261,7 +371,7 @@ export function dog(ctx, x, y, s, t) {
   r(-7, 2 + step, 2, 3, light);
 }
 
-function cat(ctx, x, y, s, t) {
+export function cat(ctx, x, y, s, t) {
   const r = pixelPen(ctx, x, y - 8 * s, s),
     fur = "#87949c",
     chest = "#d6d5be",
@@ -307,13 +417,32 @@ export function paintCast(ctx, m, w, h, ground, t) {
     const x = cx + spacing * offsets[i] + Math.sin(t * 0.25 + i) * 1.2;
     if (x < 4 || x > w - 4) return;
     shadow(ctx, x, ground - 1, 12 * s);
-    walk(ctx, p, x, ground - 1, s * 0.89, t + 0.5 * i);
+    walk(
+      ctx,
+      { standard: m.standard, ...p },
+      x,
+      ground - 1,
+      s * 0.89,
+      t + 0.5 * i,
+    );
   });
-  shadow(ctx, cx, ground, 14 * s);
-  walk(ctx, me, cx, ground, s, t);
+  if (!m.dead) {
+    shadow(ctx, cx, ground, 14 * s);
+    walk(ctx, me, cx, ground, s, t);
+  }
   if (m.pet) {
-    const x = Math.min(w - 8, cx + spacing * (crowd.length > 0 ? 1.7 : 0.75));
-    (m.pet === "cat" ? cat : dog)(ctx, x, ground, s * 0.73, t);
+    const arrival =
+      m.moment === m.pet ? Math.max(0, 1 - (m.eventTime ?? 1) / 1.7) : 0;
+    const x =
+      Math.min(w - 8, cx + spacing * (crowd.length > 0 ? 1.7 : 0.75)) +
+      arrival * w * 0.4;
+    (m.pet === "cat" ? cat : dog)(
+      ctx,
+      x,
+      ground - Math.abs(Math.sin(arrival * 18)) * 3,
+      s * 0.73,
+      arrival ? m.eventTime : t,
+    );
   }
 }
 function shadow(ctx, x, y, w) {
@@ -343,6 +472,7 @@ export function drawPortrait(canvas, p = {}) {
   r(-5, 12, 10, 5, f.coat);
   r(-6, 14, 12, 5, f.coat);
   r(-1, 11, 2, 1, f.skin);
+  wardrobe(r, p);
   if ((p.age ?? 25) < 3) {
     r(-6, 1, 12, 11, f.seam);
     r(-5, 0, 10, 2, f.seam);
@@ -351,6 +481,11 @@ export function drawPortrait(canvas, p = {}) {
     r(2, 5, 1, 1, boot);
     r(-1, 8, 2, 1, f.cheek);
     r(-5, 9, 10, 3, "#f6dfad");
+    r(-4 + f.jaw, 2, 2 + f.jaw, 1, f.hair);
+    if (f.cut % 2 === 0) {
+      r(-5, 1, 10, 2, f.coat);
+      r((f.cut % 3) - 2, 0, 3, 1, f.seam);
+    }
     r(-5, 11, 10, 1, "#e6c797");
   } else {
     face(r, p, 2);

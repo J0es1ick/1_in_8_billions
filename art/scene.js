@@ -1,3 +1,5 @@
+import { paintPlace } from "./places.js";
+import { paintOccasion, SCENE_NAMES } from "./occasions.js";
 import { paintCast, drawPortrait } from "./people.js";
 
 export { drawPortrait };
@@ -424,7 +426,8 @@ function skyLayer(w, h, p, terrain) {
   r(-4, -4, 8, 8, "#f9edca");
   return out.c;
 }
-function buildTile(h, terrain, era, which, p, housing) {
+function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
+  const metro = settlement === "metro";
   const { c, ctx } = ctxTile(TILE, h),
     rng = random(831 + terrain.charCodeAt(0) + which.length * 3),
     ground = round(h * 0.835);
@@ -452,13 +455,26 @@ function buildTile(h, terrain, era, which, p, housing) {
     if (terrain === "urban")
       for (let x = 1, i = 0; x < TILE; x += 13, i++) {
         const ww = 9 + round(rng() * 11),
-          hh = h * (0.085 + rng() * 0.15);
+          hh =
+            h *
+            (metro
+              ? (era === "past" ? 0.2 : 0.32) + rng() * 0.28
+              : 0.1 + rng() * 0.14);
         wide(x, round(h * 0.71), (xx, y) =>
           urbanBlock(ctx, xx, y, ww, hh, era, i, false),
         );
       }
   } else if (which === "middle") {
     paintRidge(ctx, h, terrain, 1, p);
+    if (metro) {
+      for (let x = -4, i = 0; x < TILE; x += 23, i++) {
+        const height = h * (0.21 + rng() * 0.32),
+          width = 17 + round(rng() * 10);
+        wide(x, h * 0.77, (xx, y) =>
+          urbanBlock(ctx, xx, y, width, height, era, i, true),
+        );
+      }
+    }
     if (terrain === "tropical" || terrain === "island")
       for (let x = 4; x < TILE; x += 7 + round(rng() * 8))
         wide(x, h * 0.72 + rng() * 5, (xx, y) =>
@@ -520,7 +536,7 @@ function buildTile(h, terrain, era, which, p, housing) {
       }
     } else if (terrain === "urban") {
       for (let x = 4, i = 0; x < TILE; x += 29, i++) {
-        const hh = 14 + rng() * 13;
+        const hh = metro ? h * (0.19 + rng() * 0.18) : 10 + rng() * 11;
         wide(x, h * 0.803, (xx, y) =>
           urbanBlock(ctx, xx, y, 14 + round(rng() * 8), hh, era, i, true),
         );
@@ -578,6 +594,38 @@ function buildTile(h, terrain, era, which, p, housing) {
         wide(x, h * 0.81, (xx, y) =>
           cottage(ctx, xx, y, 0.85, false, era === "future"),
         );
+    }
+    if (standard && terrain !== "title") {
+      // The household's street sits in front of the regional scenery.
+      for (let x = 13; x < TILE; x += 92) {
+        const y = round(h * 0.828),
+          city = terrain === "urban";
+        const height = city ? (metro ? 23 : 16) : 12;
+        const rich = standard === "affluent",
+          modest = standard === "modest";
+        const width = rich ? 31 : modest ? 15 : 22;
+        const wall = rich ? "#d7c4a1" : modest ? "#ac9891" : "#b6b9a5";
+        rect(ctx, x, y - height, width, height, wall);
+        rect(
+          ctx,
+          x - 1,
+          y - height - 2,
+          width + 2,
+          3,
+          rich ? "#637b88" : "#836e68",
+        );
+        for (let wy = y - height + 3; wy < y - 4; wy += 6)
+          for (let wx = x + 3; wx < x + width - 3; wx += rich ? 7 : 6)
+            rect(ctx, wx, wy, rich ? 5 : 3, 3, rich ? "#f3dda3" : "#758e94");
+        rect(ctx, x + 2, y - 6, 4, 6, "#635e60");
+        if (rich) {
+          rect(ctx, x - 2, y - 8, width + 4, 2, "#e6d8b7");
+          broadTree(ctx, x + width + 4, y, 10, "#658b77", "#a5b585");
+        } else if (modest) {
+          rect(ctx, x + width, y - 7, 9, 2, "#899899");
+          rect(ctx, x + width + 7, y - 5, 1, 5, "#786d68");
+        }
+      }
     }
     if (era === "future" && terrain !== "title" && terrain !== "urban") {
       for (const x of [93, 364]) {
@@ -652,8 +700,9 @@ const hot = new Set(
     " ",
   ),
 );
-function terrainFor(m) {
+export function terrainFor(m) {
   if (m.mode === "title") return "title";
+  if (m.settlement === "metro" || m.settlement === "town") return "urban";
   const value = m.terrain ?? m.city?.terrain;
   if (Object.hasOwn(colors, value)) return value;
   if (dry.has(m.country)) return "desert";
@@ -678,6 +727,17 @@ function travel(ctx, m, region, w, h, t) {
     rect(ctx, x + 1, y + flap, 2, 1, "#9cb6c6");
   }
   if (!title && region === "urban") {
+    if (m.settlement === "metro") {
+      const y = ground - 12,
+        x = w - mod(t * 11, w + 70);
+      rect(ctx, 0, y + 6, w, 2, "#738595");
+      for (let i = 0; i < 3; i++) {
+        rect(ctx, x + i * 20, y, 19, 6, "#7397ab");
+        for (let j = 2; j < 16; j += 5)
+          rect(ctx, x + i * 20 + j, y + 1, 3, 2, "#fae4a8");
+        rect(ctx, x + i * 20, y + 4, 19, 1, "#c78b70");
+      }
+    }
     const x = mod(w * 0.13 + t * 7, w + 28) - 16,
       y = ground - 7;
     const tone =
@@ -697,94 +757,33 @@ function travel(ctx, m, region, w, h, t) {
   }
 }
 
-function occasion(ctx, m, w, h, t) {
-  if (!m.moment || m.mode === "title") return;
-  const sx = round(w * 0.21),
-    y = round(h * 0.831),
-    u = clip(round(h / 73), 1, 3);
-  const r = (x, yy, ww, hh, c) =>
-    rect(ctx, sx + x * u, y + yy * u, ww * u, hh * u, c);
-  const wood = "#a18469",
-    light = "#e3d9be",
-    ink = "#738888";
-  switch (m.moment) {
-    case "school":
-    case "graduation":
-      r(-9, -16, 18, 12, wood);
-      r(-8, -15, 16, 10, "#6b9388");
-      r(-8, -4, 2, 4, wood);
-      r(6, -4, 2, 4, wood);
-      r(-5, -12, 6, 1, light);
-      r(-5, -9, 9, 1, light);
-      r(2, -6, 4, 1, light);
-      if (m.moment === "graduation") {
-        r(10, -5, 7, 4, "#e1c576");
-        r(13, -5, 2, 4, "#b77e78");
-      }
-      break;
-    case "work":
-      r(-12, -9, 24, 2, wood);
-      r(-10, -8, 2, 8, wood);
-      r(8, -8, 2, 8, wood);
-      r(-7, -13, 7, 4, ink);
-      r(-6, -14, 5, 1, ink);
-      r(4, -14, 3, 5, "#bea37b");
-      break;
-    case "wedding":
-    case "child": {
-      const un = m.moment === "wedding" ? "#f4e9d4" : "#e9be96";
-      const right = w * 0.8;
-      rect(ctx, sx - 1, y - 26 * u, 2 * u, 26 * u, wood);
-      rect(ctx, right, y - 26 * u, 2 * u, 26 * u, wood);
-      const span = right - sx;
-      for (let x = 0; x < span; x += 2) {
-        const a = x / span,
-          yy = y - 26 * u + Math.sin(Math.PI * a) * 4 * u;
-        rect(ctx, sx + x, yy, 2, 1, "#a7aa91");
-      }
-      for (let i = 1; i < 12; i++) {
-        const a = i / 12,
-          xx = sx + span * a,
-          yy = y - 26 * u + Math.sin(Math.PI * a) * 4 * u;
-        const c = [un, "#d6a0a0", "#a4c3ae"][i % 3];
-        rect(ctx, xx - 2 * u, yy + 1, 4 * u, 2 * u, c);
-        rect(ctx, xx - u, yy + 2 * u, 2 * u, 2 * u, c);
-      }
-      break;
-    }
-    case "illness":
-      r(-2, -16, 3, 16, wood);
-      r(-6, -18, 12, 10, "#f1ede0");
-      r(-1, -16, 2, 6, "#c78379");
-      r(-3, -14, 6, 2, "#c78379");
-      break;
-    case "moving":
-      r(-8, -7, 10, 7, "#c59c70");
-      r(-4, -7, 2, 5, "#ead2a3");
-      r(3, -5, 8, 5, "#b39478");
-      r(6, -7, 3, 2, "#967e69");
-      r(6, -4, 1, 4, "#dcc79f");
-      break;
-    case "retirement":
-      r(-10, -7, 20, 2, wood);
-      r(-10, -4, 20, 2, wood);
-      r(-8, -3, 2, 3, ink);
-      r(6, -3, 2, 3, ink);
-      r(-8, -9, 2, 5, wood);
-      r(6, -9, 2, 5, wood);
-      break;
-  }
-}
-
 const landscapes = new Map();
-function getLayers(w, h, region, era, housing, night = false) {
-  const key = [w, h, region, era, housing === "street", night].join("/"),
+function getLayers(w, h, region, era, housing, night, settlement, standard) {
+  const key = [
+      w,
+      h,
+      region,
+      era,
+      housing === "street",
+      night,
+      settlement,
+      standard,
+    ].join("/"),
     cached = landscapes.get(key);
   if (cached) return cached;
   const p = colors[region],
     tiles = { sky: night ? nightSky(w, h) : skyLayer(w, h, p, region) };
   for (const name of ["clouds", "far", "middle", "near", "street"]) {
-    tiles[name] = buildTile(h, region, era, name, p, housing);
+    tiles[name] = buildTile(
+      h,
+      region,
+      era,
+      name,
+      p,
+      housing,
+      settlement,
+      standard,
+    );
     if (night) shadeAtNight(tiles[name]);
   }
   if (landscapes.size >= 8) landscapes.delete(landscapes.keys().next().value);
@@ -834,19 +833,93 @@ function paintBusiness(ctx, firm, w, h, camera, night) {
     } else rect(ctx, x + 10, ground - 8, 9, 7, light);
   }
 }
+function paintDestination(ctx, m, w, h, camera) {
+  const campus = [
+    "primary",
+    "mixed",
+    "upper",
+    "tutor",
+    "university",
+    "evening",
+    "parttime",
+    "bridge",
+  ].includes(m.setting);
+  const workshop = ["home", "trade"].includes(m.setting);
+  if (!campus && !workshop && m.setting !== "office") return;
+  const width = workshop ? 34 : campus ? 52 : 40,
+    y = round(h * 0.823);
+  const height = workshop ? 14 : campus ? 23 : 34;
+  const x = round(w * 0.23 - mod(camera * 0.67, w + width + 24));
+  for (let xx = x; xx < w; xx += w + width + 24) {
+    rect(ctx, xx, y - height, width, height, m.night ? "#555365" : "#c6b6a8");
+    rect(
+      ctx,
+      xx - 1,
+      y - height - 2,
+      width + 2,
+      3,
+      campus ? "#68899c" : workshop ? "#b78665" : "#70858a",
+    );
+    for (let i = 3; i < width - 4; i += 7)
+      for (let j = 4; j < height - 5; j += 6)
+        rect(
+          ctx,
+          xx + i,
+          y - height + j,
+          4,
+          3,
+          m.night ? "#efca85" : "#9bb6c0",
+        );
+    rect(ctx, xx + width / 2 - 3, y - 7, 6, 7, "#514f5a");
+    if (campus) {
+      rect(ctx, xx + width / 2 - 4, y - height - 7, 8, 8, "#e9d8b9");
+      rect(ctx, xx + width / 2, y - height - 5, 1, 3, "#536076");
+      rect(ctx, xx + width / 2, y - height - 3, 2, 1, "#536076");
+    } else if (workshop) {
+      rect(ctx, xx + 2, y - 9, 16, 9, "#60696c");
+      rect(ctx, xx + 2, y - 8, 16, 2, "#a9a49a");
+    }
+  }
+}
 function paintWorld(ctx, model, region, w, h, elapsed, tiles) {
+  if (
+    region !== "title" &&
+    paintOccasion(ctx, model, w, h, model.eventTime ?? 1.3)
+  )
+    return;
+  if (region !== "title" && paintPlace(ctx, model, w, h, elapsed)) return;
   const title = region === "title",
     camera = elapsed * (title ? 1.9 : 4.3);
   ctx.drawImage(tiles.sky, 0, 0);
   tiled(ctx, tiles.clouds, -elapsed * 0.76 + (title ? 0 : 24), w);
   tiled(ctx, tiles.far, camera * 0.1, w);
   tiled(ctx, tiles.middle, camera * 0.28, w);
+  if (region === "urban" && ["coast", "island"].includes(model.terrain)) {
+    const shore = round(h * 0.71);
+    rect(
+      ctx,
+      0,
+      shore,
+      w,
+      round(h * 0.065),
+      model.night ? "#384f64" : "#8bb7c4",
+    );
+    for (let x = -12; x < w; x += 17)
+      rect(
+        ctx,
+        x + mod(elapsed * 0.7, 12),
+        shore + 2,
+        5,
+        1,
+        model.night ? "#718792" : "#bcdae0",
+      );
+  }
   tiled(ctx, tiles.near, camera * 0.55, w);
+  if (!title) paintDestination(ctx, model, w, h, camera);
   if (!title && model.localFirm)
     paintBusiness(ctx, model.localFirm, w, h, camera, model.night);
   travel(ctx, model, region, w, h, elapsed);
   tiled(ctx, tiles.street, camera, w);
-  occasion(ctx, model, w, h, elapsed);
   paintCast(ctx, model, w, h, round(h * 0.849), elapsed);
 }
 function nativeSize(canvas, model) {
@@ -875,7 +948,16 @@ export function drawStill(canvas, model = {}) {
     w,
     h,
     ((model.seed ?? 0) >>> 0) % 37,
-    getLayers(w, h, region, model.era, model.housing, model.night),
+    getLayers(
+      w,
+      h,
+      region,
+      model.era,
+      model.housing,
+      model.night,
+      model.settlement,
+      model.standard,
+    ),
   );
 }
 
@@ -893,6 +975,30 @@ export function mountScene(canvas, initialModel = {}) {
     lastFrame = -110;
   const view = initialModel.mode === "title" ? "title" : "life";
   let elapsed = phaseByView[view] || 0;
+  let seen = initialModel.cues?.at(-1)?.id ?? 0;
+  let queue = [],
+    eventTime = 0;
+  function receive(patch) {
+    if (patch.lifeId !== model.lifeId) {
+      queue = [];
+      seen = 0;
+      eventTime = 0;
+    }
+    const fresh = (patch.cues ?? []).filter((c) => c.id > seen);
+    if (fresh.length) {
+      seen = fresh.at(-1).id;
+      const milestones = fresh.filter(
+        (c) => c.major !== false && SCENE_NAMES[c.type],
+      );
+      if (milestones.length) {
+        if (queue[0]?.major === false) eventTime = 0;
+        queue = queue.filter((c) => c.major !== false).concat(milestones);
+      } else if (!queue.length) {
+        const latest = fresh.filter((c) => SCENE_NAMES[c.type]).at(-1);
+        if (latest) queue.push(latest);
+      }
+    }
+  }
   const ctx = canvas.getContext("2d", { alpha: false });
   canvas.style.imageRendering = "pixelated";
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -913,25 +1019,84 @@ export function mountScene(canvas, initialModel = {}) {
   }
   function rebuild() {
     region = terrainFor(model);
-    const next = [region, model.era, model.housing, model.night, w, h].join(
-      ":",
-    );
+    const next = [
+      region,
+      model.era,
+      model.housing,
+      model.night,
+      model.settlement,
+      model.standard,
+      w,
+      h,
+    ].join(":");
     if (next === key || w < 1 || h < 1) return;
     key = next;
-    tiles = getLayers(w, h, region, model.era, model.housing, model.night);
+    tiles = getLayers(
+      w,
+      h,
+      region,
+      model.era,
+      model.housing,
+      model.night,
+      model.settlement,
+      model.standard,
+    );
   }
   function paint() {
     if (!tiles || !playing) return;
-    paintWorld(ctx, model, region, w, h, elapsed, tiles);
+    const moment = queue[0]?.type ?? (model.dead ? "death" : "");
+    canvas.dataset.occasion = moment;
+    canvas.dataset.place = model.place ?? "";
+    const caption = canvas.parentElement?.querySelector(".scene-event-label");
+    if (caption) {
+      const location = SCENE_NAMES[moment] ?? model.placeLabel ?? "";
+      const guest = queue[0]?.guest?.name;
+      const named =
+        guest ?? (!moment ? model.companions?.find((p) => p.name)?.name : "");
+      const text = named ? location + " · " + named : location;
+      const guests =
+        queue[0]?.guest?.name ??
+        (model.companions ?? []).map((p) => p.name ?? p.role).join(", ");
+      caption.title = guests ? "Рядом · " + guests : "";
+      if (caption.textContent !== text) caption.textContent = text;
+      caption.hidden = !text;
+    }
+    paintWorld(
+      ctx,
+      {
+        ...model,
+        moment,
+        actor: queue[0]?.actor,
+        guest: queue[0]?.guest,
+        partner: queue[0]?.partner,
+        eventTime: reduce.matches ? 1.3 : eventTime,
+      },
+      region,
+      w,
+      h,
+      elapsed,
+      tiles,
+    );
   }
   function frame(now) {
     if (!playing) return;
-    if (!document.hidden && shown) {
+    if (!document.hidden && shown && !model.covered) {
       if (stamp) {
         const dt = clip((now - stamp) / 1000, 0, 0.125);
-        elapsed +=
-          dt *
-          (view === "title" ? 1 : clip(Math.sqrt(model.speed || 1), 0.65, 2.3));
+        if (queue.length) {
+          eventTime += dt;
+          if (eventTime >= (queue[0].major === false ? 1.4 : 3.2)) {
+            queue.shift();
+            eventTime = 0;
+            lastFrame = -110;
+          }
+        }
+        if (!reduce.matches && !model.paused)
+          elapsed +=
+            dt *
+            (view === "title"
+              ? 1
+              : clip(Math.sqrt(model.speed || 1), 0.65, 2.3));
         phaseByView[view] = elapsed;
       }
       if (now - lastFrame >= 80) {
@@ -940,7 +1105,8 @@ export function mountScene(canvas, initialModel = {}) {
       }
     }
     stamp = now;
-    raf = requestAnimationFrame(frame);
+    if (!model.covered && ((!model.paused && !reduce.matches) || queue.length))
+      raf = requestAnimationFrame(frame);
   }
   function schedule() {
     cancelAnimationFrame(raf);
@@ -948,8 +1114,8 @@ export function mountScene(canvas, initialModel = {}) {
     paint();
     if (
       playing &&
-      !model.paused &&
-      !reduce.matches &&
+      !model.covered &&
+      ((!model.paused && !reduce.matches) || queue.length) &&
       shown &&
       !document.hidden
     )
@@ -971,7 +1137,26 @@ export function mountScene(canvas, initialModel = {}) {
   fit();
   schedule();
   return {
+    presenting() {
+      return Boolean(
+        queue.length &&
+        queue[0].major !== false &&
+        shown &&
+        !model.covered &&
+        !document.hidden,
+      );
+    },
+    replay(event) {
+      if (!SCENE_NAMES[event?.type]) return;
+      queue = [
+        { ...event, major: true },
+        ...queue.filter((c) => c.major !== false && c.id !== event.id),
+      ];
+      eventTime = 0;
+      schedule();
+    },
     update(patch) {
+      receive(patch);
       model = { ...model, ...patch };
       rebuild();
       schedule();
