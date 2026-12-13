@@ -31,11 +31,14 @@ async function request(path, body) {
 }
 export async function memorialBook() {
   let entries = [];
-  try {
-    entries = await request("");
-    remote = true;
-  } catch {
-    remote = false;
+  remote = false;
+  if (document.documentElement.dataset.hosting !== "static") {
+    try {
+      entries = await request("");
+      remote = true;
+    } catch {
+      // The local server may be offline. Browser entries remain available.
+    }
   }
   return {
     shared: remote,

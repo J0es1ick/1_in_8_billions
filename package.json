@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "python tools/serve.py",
+    "build:pages": "node tools/build-pages.mjs",
     "test": "node --test tests/*.test.js"
   }
 }

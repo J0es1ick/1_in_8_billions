@@ -1,4 +1,7 @@
-const CACHE = "vetvi-offline-20261213-r18";
+const base = new URL("./", self.location.href);
+const PREFIX = "vetvi-offline-" + base.pathname + ":";
+const VERSION = "20261213-r19";
+const CACHE = PREFIX + VERSION;
 const assets = [
   "./data/world-facts.js",
   "./ui/world-note.js",
@@ -88,14 +91,13 @@ self.addEventListener("activate", (e) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith("vetvi-offline-") && k !== CACHE)
+            .filter((k) => k.startsWith(PREFIX) && k !== CACHE)
             .map((k) => caches.delete(k)),
         ),
       )
       .then(() => self.clients.claim()),
   ),
 );
-const base = new URL("./", self.location.href);
 const known = new Set(assets.map((file) => new URL(file, base).href));
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
