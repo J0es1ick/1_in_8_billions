@@ -40,7 +40,7 @@ function hud(s, { esc, portrait }) {
   const stats = heroMetrics(s)
     .map(({ label, value, color }) => {
       const n = value == null ? null : Math.round(value);
-      return `<div class="hud-stat" style="--stat:${color};--value:${n ?? 0}%" ${n == null ? 'aria-label="Отношения: пока нет близких"' : `role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"`}><div><span>${label}</span><b>${n ?? "—"}</b></div><i class="segment-track" aria-hidden="true"><i></i></i></div>`;
+      return `<div class="hud-stat" data-stat="${label}" style="--stat:${color};--value:${n ?? 0}%" ${n == null ? 'aria-label="Отношения: пока нет близких"' : `role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"`}><div><span>${label}</span><b>${n ?? "—"}</b></div><i class="segment-track" aria-hidden="true"><i></i></i></div>`;
     })
     .join("");
   return `<header class="life-hud"><div class="life-identity"><button class="identity-link" data-do="page" data-value="hero" aria-label="Карточка персонажа · ${esc(me.name)}">${portrait(me)}<span><strong>${esc(me.name + " " + me.surname)}</strong><small><span class="nation-flag" aria-hidden="true">${nation}</span>${esc(c.name)}<i>·</i>${s.year}</small></span></button><div class="hud-age"><div><strong>${years}</strong> ${ageText(years).split(" ")[1]}</div><small><span id="age-months">${elapsedMonths(s)}</span> мес.</small></div></div>
@@ -50,7 +50,7 @@ function landscape(s, esc) {
   const p = player(s),
     city = esc(currentCity(s)),
     area = PLACES[placeKind(s.city)];
-  return `<section class="life-stage" aria-label="Сцена жизни"><div class="scene live-scene"><canvas id="landscape" aria-label="Место жительства и близкие героя"></canvas><button class="place-tag" data-do="country" data-value="${esc(s.country)}">${icon("pin", 13)}<span>${city} · ${area}</span><i></i><span>${esc(jobName(s))}</span></button><button class="hero-target" data-do="page" data-value="hero" aria-label="Открыть персонажа · ${esc(p.name + " " + p.surname)}"></button></div></section>`;
+  return `<section class="life-stage" aria-label="Сцена жизни"><div class="scene live-scene"><canvas id="landscape" aria-label="Место жительства и близкие героя"></canvas><span class="scene-event-label" role="status" hidden></span><button class="place-tag" data-do="country" data-value="${esc(s.country)}">${icon("pin", 13)}<span>${city} · ${area}</span><i></i><span>${esc(jobName(s))}</span></button><button class="hero-target" data-do="page" data-value="hero" aria-label="Открыть персонажа · ${esc(p.name + " " + p.surname)}"></button></div></section>`;
 }
 const focusTopics = {
   curiosity: ["Учёба", "Общение"],

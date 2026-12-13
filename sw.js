@@ -1,5 +1,19 @@
-const CACHE = "vetvi-offline-20261128-r13";
+const CACHE = "vetvi-offline-20261205-r17";
 const assets = [
+  "./data/world-facts.js",
+  "./ui/world-note.js",
+  "./game/close-circle.js",
+  "./game/life-settings.js",
+  "./art/places.js",
+  "./game/pastimes.js",
+  "./game/leadership.js",
+  "./art/occasions.js",
+  "./game/real-estate.js",
+  "./game/shopping.js",
+  "./ui/interface.css",
+  "./game/calendar.js",
+  "./game/education.js",
+  "./game/moments.js",
   "./",
   "./index.html",
   "./art/leaf.svg",

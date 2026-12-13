@@ -1,4 +1,4 @@
-body[data-screen="life"] {
+:root {
   --night: #101119;
   --surface: #1a1d29;
   --raised: #222634;
@@ -7,6 +7,8 @@ body[data-screen="life"] {
   --white: #f2eee8;
   --quiet: #b4b6c3;
   --orange: #f59656;
+}
+body[data-screen="life"] {
   background: #0c0d13;
   color: var(--white);
 }
@@ -47,6 +49,12 @@ body[data-screen="life"] #main > .shell {
 .life-screen select:disabled {
   opacity: 0.45;
   cursor: default;
+}
+.entry-month {
+  color: #9db5ce;
+  font-size: 0.72em;
+  font-weight: normal;
+  white-space: nowrap;
 }
 .life-hud {
   padding: clamp(10px, 1.7vh, 22px) clamp(12px, 2.8vw, 25px) 12px;
@@ -211,6 +219,18 @@ body[data-screen="life"] #main > .shell {
 }
 .live-scene:after {
   display: none;
+}
+.scene-event-label {
+  position: absolute;
+  bottom: 9px;
+  right: 10px;
+  z-index: 2;
+  padding: 4px 9px;
+  border-left: 3px solid var(--orange);
+  background: #101119eb;
+  color: #fff2dc;
+  font-size: 13px;
+  pointer-events: none;
 }
 .place-tag {
   position: absolute;

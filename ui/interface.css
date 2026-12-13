@@ -1,0 +1,610 @@
+/* Shared chrome for the title, life sheets and their controls. */
+:root {
+  color-scheme: dark;
+  --bg: var(--night);
+  --panel: var(--surface);
+  --border: var(--edge);
+  --thin: var(--soft-edge);
+  --muted: var(--quiet);
+  --ink: var(--white);
+  --mint: var(--orange);
+  --hud-font: "Segoe UI", Arial, sans-serif;
+  --hud-frame: inset 0 1px #ffffff10, inset 0 -2px #0003;
+}
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--hud-font);
+}
+.title-world {
+  background: var(--night);
+}
+.title-world #title-art {
+  z-index: 0;
+  filter: brightness(0.73) saturate(0.9);
+}
+.title-world .sky-head,
+.title-world .title-center,
+.title-world .world-foot {
+  z-index: 1;
+}
+.title-world .sky-head,
+.title-world .world-foot {
+  padding: 10px 14px;
+  background: #161923f2;
+  color: var(--white);
+  border: 2px solid var(--edge);
+  box-shadow: var(--hud-frame);
+  gap: 14px;
+}
+.title-world :is(.sky-brand, .sky-genre, .world-foot b, .title-center > p) {
+  color: var(--white);
+}
+.title-world .sky-brand svg {
+  filter: none;
+}
+.title-world .sky-genre i,
+.title-world .world-dot {
+  background: var(--orange);
+  box-shadow: none;
+}
+.title-world .pixel-head {
+  color: #fff1df;
+  filter: drop-shadow(0 4px #252936);
+}
+.title-world .title-center > p {
+  text-shadow:
+    0 1px 3px #101119,
+    0 1px 8px #101119;
+}
+.title-world .title-ornament {
+  color: var(--orange);
+}
+.title-world .title-ornament i {
+  background: var(--orange);
+}
+.title-world .cartridge {
+  border: 2px solid var(--edge);
+  border-radius: 2px;
+  background: var(--raised);
+  color: var(--white);
+  box-shadow:
+    var(--hud-frame),
+    0 3px #101119;
+}
+.title-world .cartridge.start {
+  background: var(--orange);
+  color: #21170f;
+  border-color: #c57b46;
+}
+.title-world .cartridge:hover {
+  filter: brightness(1.12);
+}
+#dialog {
+  --sheet: var(--night);
+  --surface: #1a1d29;
+  --edge: #383d50;
+  --quiet: #b4b6c3;
+  --ink: var(--white);
+  --accent: var(--orange);
+  font: 15px/1.45 var(--hud-font);
+  color: var(--ink);
+  border: 2px solid var(--edge);
+  border-radius: 2px;
+  background: var(--sheet);
+  box-shadow:
+    0 0 0 3px #101119,
+    0 16px 52px #04050a99;
+}
+#dialog::backdrop {
+  background: #08091099;
+  backdrop-filter: blur(2px);
+}
+#dialog .dialog-head {
+  background: var(--surface);
+  border-bottom: 3px solid var(--edge);
+  box-shadow: var(--hud-frame);
+}
+#dialog .dialog-head h2 {
+  font-size: clamp(17px, 2vw, 21px);
+  letter-spacing: -0.02em;
+}
+#dialog .dialog-head button {
+  background: var(--raised);
+  border: 2px solid var(--edge);
+  border-radius: 2px;
+  box-shadow: var(--hud-frame);
+}
+#dialog .dialog-body {
+  background: var(--sheet);
+  scrollbar-color: #54596e var(--night);
+}
+#dialog
+  :is(
+    .card,
+    .sheet-section,
+    .spend-category,
+    .budget-report,
+    .firm-years details,
+    .option-card,
+    .heir-option,
+    .business-option,
+    .family-tree,
+    .stage-card,
+    .kin-branch,
+    .origin-facts,
+    .map-info,
+    .record-numbers > div,
+    .birth-controls,
+    .direction-card,
+    .asset-tile,
+    .reel-window,
+    .birth-odds,
+    .shelf-item,
+    .note,
+    .outcome,
+    .setup-more,
+    .history-year
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--edge);
+  border-radius: 2px;
+}
+#dialog
+  :is(
+    .portrait,
+    .birth-scene,
+    .replay-still,
+    .film-frame,
+    .peer-picture,
+    .birth-picture,
+    .scene,
+    .generation,
+    .small-chip,
+    .direction-icon,
+    .birth-place-tag
+  ) {
+  border-radius: 2px;
+  border-color: var(--edge);
+}
+#dialog
+  :is(
+    .sheet-section h3,
+    .asset-title,
+    .event-label,
+    .eyebrow,
+    .setup-more summary,
+    .project-cost,
+    .reel-country > b,
+    .birth-odds strong
+  ) {
+  color: var(--accent);
+}
+#dialog .wealth-total {
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-left: 4px solid var(--orange);
+  border-radius: 1px;
+}
+#dialog .wealth-total :is(small, p),
+#dialog
+  :is(
+    .field-note,
+    .muted,
+    .sub,
+    .relative small,
+    .asset-tile small,
+    .setup-sub,
+    .bio-place,
+    .rates small
+  ) {
+  color: var(--quiet);
+}
+#dialog :is(.statrow, .record-numbers, .wealth-total, .catalog-grid) {
+  font-variant-numeric: tabular-nums;
+}
+#dialog
+  :is(
+    .outline,
+    .square,
+    .choice,
+    .chip-button,
+    .era-opt,
+    .action-item,
+    .tabs button,
+    .person-tile,
+    .mini-person,
+    .tree-person,
+    .relative-links button,
+    .sheet-links button,
+    .birth-link,
+    .cartridge,
+    .heir-option button,
+    .shelf-item
+  ) {
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  box-shadow: var(--hud-frame);
+}
+#dialog .primary,
+#dialog
+  :is(
+    .chip-button,
+    .era-opt,
+    .direction-card,
+    .tabs button,
+    .wallet-modes button,
+    .asset-tabs button,
+    .birth-controls button,
+    .expense-tabs button
+  ).active,
+#dialog .expense-tabs button[aria-pressed="true"] {
+  background: var(--orange);
+  color: #21170f;
+  border: 1px solid #b56d3a;
+  border-radius: 2px;
+  box-shadow: var(--hud-frame);
+}
+#dialog
+  :is(
+    .primary,
+    .outline,
+    .choice,
+    .chip-button,
+    .direction-card,
+    .era-opt,
+    .asset-tile,
+    .tree-person,
+    .person-tile,
+    .shelf-item,
+    .sheet-links button
+  ):enabled:hover {
+  filter: brightness(1.13);
+  border-color: #977356;
+}
+#dialog
+  :is(input:not([type="range"]):not([type="checkbox"]), select, textarea) {
+  color-scheme: dark;
+  background: #141621;
+  color: var(--white);
+  border: 1px solid #505569;
+  border-radius: 2px;
+  max-width: 100%;
+  min-width: 0;
+}
+#dialog :is(input, select, textarea) {
+  accent-color: var(--orange);
+}
+#dialog .tree-me {
+  border-color: var(--orange);
+}
+#dialog .tree-stem {
+  background: #787f93;
+}
+#dialog .choice-preview {
+  border-color: var(--edge);
+}
+#dialog :is(.choice-preview, .upcoming) summary {
+  color: #efb68d;
+}
+#dialog :is(.choice-preview, .upcoming) summary:hover {
+  background: var(--raised);
+}
+#dialog .expense-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  margin: 0 0 16px;
+}
+#dialog .expense-tabs button {
+  flex: 1;
+  min-height: 38px;
+  background: var(--raised);
+  color: var(--quiet);
+  border: 1px solid var(--edge);
+  border-radius: 1px;
+  font-weight: 600;
+}
+#dialog .shop-balance {
+  padding: 4px 13px;
+  background: var(--raised);
+  border-left: 3px solid var(--orange);
+}
+#dialog .shop-balance .statrow {
+  border: 0;
+}
+#dialog .catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 10px 0 18px;
+}
+#dialog .catalog-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: var(--hud-frame);
+}
+#dialog .catalog-card h4 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+#dialog .catalog-card :is(small, .field-note) {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--quiet);
+  margin: 0;
+}
+#dialog .catalog-card > .outline,
+#dialog .catalog-unavailable {
+  margin-top: auto;
+}
+#dialog .catalog-card summary {
+  cursor: pointer;
+  color: var(--orange);
+}
+#dialog .catalog-card details .outline {
+  margin-top: 8px;
+}
+#dialog .catalog-unavailable {
+  display: grid;
+  gap: 2px;
+  border-top: 1px solid var(--soft-edge);
+  padding-top: 8px;
+}
+#dialog .shopping-confirm {
+  display: grid;
+  gap: 8px;
+}
+#dialog .shopping-confirm .field-note {
+  margin: 0 0 6px;
+}
+#toast {
+  background: var(--raised);
+  color: var(--white);
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--orange);
+  border-radius: 2px;
+}
+@media (max-width: 520px) {
+  #dialog .catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #dialog .dialog-body {
+    padding: 12px;
+  }
+  #dialog .dialog-head {
+    min-height: 48px;
+    padding: 6px 12px;
+  }
+  .title-world .sky-head,
+  .title-world .world-foot {
+    padding: 7px 9px;
+  }
+}
+
+/* The same frame, typography, and action treatment follow the player into every sheet. */
+#dialog
+  .dialog-body
+  :is(
+    .event,
+    .shop-balance,
+    .shopping-confirm,
+    .catalog-card,
+    .record-grid .card,
+    .tree-node,
+    .peer-card,
+    .modal-card,
+    .family-card,
+    .stat-card,
+    .form-card
+  ) {
+  color: var(--white);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  box-shadow: var(--hud-frame);
+}
+#dialog h3.asset-title,
+.sheet-section > h3 {
+  border-left: 3px solid var(--orange);
+  padding-left: 0.65rem;
+  letter-spacing: 0.01em;
+}
+#dialog .event {
+  padding: clamp(12px, 2vw, 20px);
+}
+#dialog .catalog-filter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: var(--quiet);
+  margin: 12px 0 18px;
+}
+#dialog .catalog-filter select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  color: var(--white);
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  font: inherit;
+}
+#dialog .catalog-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border-top: 2px solid var(--edge);
+}
+#dialog .catalog-card h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+#dialog .catalog-card > button,
+#dialog .catalog-card > .catalog-unavailable {
+  margin-top: auto;
+}
+#dialog .option-card > p {
+  margin: 7px 10px 9px;
+  font-size: 0.9em;
+  color: var(--quiet);
+}
+.world-footnote {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 2px solid #82a6c9;
+  background: #839cba10;
+  font-size: 0.86em;
+  line-height: 1.42;
+}
+.world-footnote strong {
+  font-size: 0.9em;
+  color: #a8c5df;
+  font-weight: 650;
+}
+.world-footnote a,
+#dialog .world-footnote a {
+  color: #b4cee6;
+  text-underline-offset: 3px;
+  justify-self: start;
+}
+.live-scene .scene-event-label {
+  pointer-events: auto;
+  max-width: 70%;
+  text-align: right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #dialog[data-motion="enter"] .dialog-body {
+    animation: sheet-enter 0.2s ease-out;
+  }
+  #dialog[data-motion="back"] .dialog-body {
+    animation: sheet-back 0.16s ease-out;
+  }
+  .life-arrival {
+    animation: journal-in 0.45s ease-out;
+  }
+  .life-changed strong {
+    display: inline-block;
+    animation: year-in 0.42s ease-out;
+  }
+  .hud-stat[data-trend] .segment-track > i {
+    animation: meter-gain 0.55s ease-out;
+  }
+  .hud-stat[data-trend="up"] b {
+    animation: stat-up 0.7s ease-out;
+  }
+  .hud-stat[data-trend="down"] b {
+    animation: stat-down 0.7s ease-out;
+  }
+  .life-place-change canvas {
+    animation: place-in 0.38s ease-out;
+  }
+  #dialog button,
+  .life-screen button,
+  .title-world button {
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      transform 0.12s;
+  }
+  #dialog button:active,
+  .life-screen button:active,
+  .title-world button:active {
+    transform: translateY(1px);
+  }
+  .life-screen .year-track > i {
+    transition: width 0.13s linear;
+  }
+}
+@keyframes sheet-enter {
+  from {
+    opacity: 0.5;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-back {
+  from {
+    opacity: 0.65;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes journal-in {
+  from {
+    opacity: 0.45;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes year-in {
+  0% {
+    opacity: 0.5;
+    transform: translateY(4px);
+  }
+  50% {
+    color: var(--orange);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes meter-gain {
+  from {
+    width: var(--old-stat);
+  }
+  to {
+    width: var(--value);
+  }
+}
+@keyframes stat-up {
+  from {
+    color: #91d6aa;
+  }
+  to {
+    color: inherit;
+  }
+}
+@keyframes stat-down {
+  from {
+    color: #f59888;
+  }
+  to {
+    color: inherit;
+  }
+}
+@keyframes place-in {
+  from {
+    filter: brightness(0.8);
+  }
+  to {
+    filter: none;
+  }
+}

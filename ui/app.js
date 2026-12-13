@@ -1,3 +1,7 @@
+import { personalView, resolvePersonal } from "../game/pastimes.js";
+import { random } from "../game/simulation.js";
+import { worldNote } from "./world-note.js";
+import { standardOfLiving } from "../game/education.js";
 import { dialogNavigator } from "./dialogs.js";
 import { lifeScreen, elapsedMonths } from "./life-view.js";
 import { moving } from "./moving.js";
@@ -9,6 +13,7 @@ import {
   businessDecision,
   payoutPanel,
   purchasePanel,
+  shoppingEvent,
   launchFields,
 } from "./management.js";
 import {
@@ -17,11 +22,19 @@ import {
   canEditSpending,
   applySpendingPlan,
   buyPurchase,
+  usePurchase,
   healthLimit,
   ageWear,
 } from "../game/living.js";
+import { startSearch, pendingSearch, SEARCH_TYPES } from "../game/shopping.js";
 import { payOwner, firmInCity } from "../game/business.js";
-import { gradeSalary, relativeJob } from "../game/employment.js";
+import {
+  gradeSalary,
+  relativeJob,
+  vacancy,
+  jobForAction,
+  hireChance,
+} from "../game/employment.js";
 import { maritalStatus } from "../game/relationships.js";
 import {
   resumeDecisions,
@@ -41,11 +54,13 @@ import { DIRECTIONS, setDirection } from "../game/directions.js";
 import {
   money,
   moneyText,
+  salaryMoney,
   currencyField,
   setCurrency,
   rateNote,
 } from "./money.js";
-import { property, sharedProperty } from "./property.js";
+import { manageHome } from "../game/real-estate.js";
+import { property, sharedProperty, rentalPanel } from "./property.js";
 import { exportAlbums, importAlbums, saveCard } from "./keepsakes.js";
 import { memorialBook, addMemorial, lightCandle } from "./memorial.js";
 import { COUNTRIES, PAST_YEAR, SNAPSHOT_YEAR } from "../data/countries.js";
@@ -57,6 +72,7 @@ import { presentCrossroad, resolveCrossroad } from "../game/crossroads.js";
 import { turningPoint } from "../game/turning-points.js";
 import {
   chooseTurn,
+  finishPurchaseSearch,
   startLife,
   prepareLife,
   sceneModel,
@@ -176,6 +192,8 @@ let assetSection = "overview",
   journalOwner = "all",
   walletMode = "personal",
   draftPlan = null,
+  expenseTab = "plan",
+  catalogGroup = "all",
   formChoice = null,
   moveDraft = null;
 const num = (n) => fmt.format(Math.round(n));
@@ -265,18 +283,21 @@ function sound(up = false) {
   } catch {}
 }
 
-function personModel(p) {
+function personModel(p, standard) {
   return {
     seed: p.seed,
     gender: p.gender,
     age: age(s, p),
     country: p.birthplace ?? s.country,
+    standard,
+    education: p.education?.track,
   };
 }
 function model() {
   return {
     ...sceneModel(s),
-    night: true,
+    night: (s.year + (s.city?.name?.length ?? 0)) % 3 === 0,
+    covered: dlg.open,
     paused: s.clock.paused || s.dead || Boolean(s.gate) || dlg.open,
     speed: s.clock.speed,
   };
@@ -284,11 +305,13 @@ function model() {
 const portrait = (p) =>
   `<span class="portrait"><canvas data-portrait="${p.id}" aria-hidden="true"></canvas></span>`;
 function portraits(root) {
+  if (!s) return;
+  const standard = standardOfLiving(s);
   root.querySelectorAll("[data-portrait]").forEach((el) => {
     const p = s.people[el.dataset.portrait];
     if (p)
       drawPortrait(el, {
-        ...personModel(p),
+        ...personModel(p, standard),
         backdrop: el.closest(".life-hud") ? "#2a2d3c" : undefined,
       });
   });
@@ -347,7 +370,11 @@ function impactRows(changes) {
       row(
         esc(c.label),
         (c.signed && c.value > 0 ? "+" : "") +
-          (c.money ? money(c.value) : num(c.value)),
+          (c.salaryCountry
+            ? salaryMoney(c.value, c.salaryCountry)
+            : c.money
+              ? money(c.value)
+              : num(c.value)),
       ),
     )
     .join("");
@@ -414,6 +441,44 @@ function effectList(delta) {
 }
 function eventPanel() {
   if (s.dead) return ending();
+  if (s.gate === "personal") {
+    const event = personalView(s);
+    if (event)
+      return (
+        '<div class="event"><h2>' +
+        esc(event.title) +
+        "</h2><p>" +
+        esc(event.text) +
+        "</p>" +
+        factNote(event.fact) +
+        '<div class="choices">' +
+        event.options
+          .map(
+            (o) =>
+              '<div class="option-card">' +
+              (o.locked || o.cost > s.cash
+                ? "<strong>" + esc(o.label) + "</strong>"
+                : btn(
+                    "personalChoice",
+                    event.token + "/" + o.id,
+                    "branch",
+                    esc(o.label),
+                    "choice",
+                  )) +
+              "<p>" +
+              esc(o.detail) +
+              (o.cost ? " Расход · " + money(o.cost) : "") +
+              (o.locked
+                ? " Действует добровольное ограничение."
+                : o.cost > s.cash
+                  ? " Недостаточно личных средств."
+                  : "") +
+              "</p></div>",
+          )
+          .join("") +
+        "</div></div>"
+      );
+  }
   if (s.gate === "adulthood") return adulthoodPanel(s, { row, btn });
   if (s.gate === "promotion" && s.promotionOffer) {
     const j = s.contract,
@@ -440,7 +505,7 @@ function eventPanel() {
     return '<div class="event">' + directions(true) + "</div>";
   if (s.gate === "turn" || s.gate === "crossroad") {
     const t = s.gate === "turn" ? turningPoint(s) : presentCrossroad(s);
-    return `<div class="event"><div class="event-label">Поворотный момент · ${ageText(age(s))}</div><h2>${esc(t.title)}</h2><p>${esc(t.text)}</p><div class="choices">${t.choices.map(([label], i) => option(btn(s.gate, i, "branch", esc(label), "choice"), s.gate, i)).join("")}</div></div>`;
+    return `<div class="event"><div class="event-label">Поворотный момент · ${ageText(age(s))}</div><h2>${esc(t.title)}</h2><p>${esc(t.text)}</p>${factNote(t.fact)}<div class="choices">${t.choices.map(([label], i) => option(btn(s.gate, i, "branch", esc(label), "choice"), s.gate, i)).join("")}</div></div>`;
   }
   if (s.gate === "dream") return dreamPanel();
   if (s.gate === "job") return offerPanel();
@@ -467,7 +532,7 @@ function dreamPanel() {
 }
 function offerPanel() {
   const j = s.offer;
-  return `<div class="event"><div class="event-label">Возможность · предложение работы</div><h2>${esc(j.title)}</h2><p>${esc(j.employer)} · ${esc(currentCity(s))}</p>${row("Ставка по контракту в год", money(j.salary))}${row("Контракт", j.stability === "steady" ? "Постоянный" : "Сезонный")}${row("Соцпакет", { health: "Медицинская страховка", training: "Оплата обучения", bonus: "Подъёмные 10%" }[j.benefit])}<div class="choices">${option(btn("job", "yes", "check", "Принять", "primary"), "job", "yes")}${option(btn("job", "no", "right", "Отказаться"), "job", "no")}</div></div>`;
+  return `<div class="event"><div class="event-label">Возможность · предложение работы</div><h2>${esc(j.title)}</h2><p>${esc(j.employer)} · ${esc(currentCity(s))}</p>${row("Ставка по контракту в год", salaryMoney(j.salary, s.country))}${row("Контракт", j.stability === "steady" ? "Постоянный" : "Сезонный")}${row("Соцпакет", { health: "Медицинская страховка", training: "Оплата обучения", bonus: "Подъёмные 10%" }[j.benefit])}<div class="choices">${option(btn("job", "yes", "check", "Принять", "primary"), "job", "yes")}${option(btn("job", "no", "right", "Отказаться"), "job", "no")}</div></div>`;
 }
 
 function ending() {
@@ -482,6 +547,7 @@ function dreamCard() {
 function pendingMoment() {
   if (s.awaitingBirthStart) return "Открыть анкету и начать жизнь";
   if (s.dead) return "Итоги жизни и наследники";
+  if (s.gate === "personal") return personalView(s)?.title;
   if (s.gate === "choice" || (!s.gate && age(s) === 0 && !s.outcome))
     return currentStory(s).title;
   if (!s.gate && s.yearEvent && !s.yearEvent.resolved) return s.yearEvent.title;
@@ -517,6 +583,26 @@ function heroPage() {
       birthFacts() + row("Поколение династии", roman(s.generation)),
     ) +
     dreamCard() +
+    (player(s).habits
+      ? sheetSection(
+          "Привычки и нагрузка",
+          row("Рабочая нагрузка", (player(s).habits.load ?? 0) + " / 5") +
+            row(
+              "Азартные игры",
+              player(s).habits.struggling
+                ? "Мешают повседневной жизни"
+                : player(s).habits.exposure
+                  ? "Эпизоды игры"
+                  : "Без текущих трудностей",
+            ) +
+            (player(s).habits.blockedUntil >= s.year
+              ? row(
+                  "Добровольное ограничение",
+                  "До " + player(s).habits.blockedUntil + " г.",
+                )
+              : ""),
+        )
+      : "") +
     '<section class="sheet-section">' +
     careerSummary(s, { row, btn, esc }) +
     "</section></div>"
@@ -530,10 +616,15 @@ function decisionPage() {
     "</section>"
   );
 }
+function factNote(id) {
+  return worldNote(id, esc);
+}
 function yearPanel() {
   const event = s.yearEvent;
   const notes = {
     pass: "Год продолжится с прежним вектором развития.",
+    backToSchool:
+      "Герой вернётся в класс, познакомится с одноклассником и продолжит помогать дома. Знания начнут расти, свободного времени станет меньше.",
     plan: "Вы сможете сравнить расходы и их влияние на характеристики перед подтверждением.",
     found:
       "До вложения денег можно выбрать отрасль и увидеть требуемый капитал.",
@@ -560,15 +651,23 @@ function yearPanel() {
     esc(event.title) +
     "</h2><p>" +
     esc(event.text) +
-    '</p><div class="choices">' +
+    "</p>" +
+    factNote(event.fact) +
+    '<div class="choices">' +
     event.choices
       .map((o, i) => {
-        const button = btn("yearChoice", i, "branch", esc(o.label), "choice");
-        return notes[o.effect]
+        const role = jobForAction(o.effect),
+          job = role && vacancy(s, role);
+        const label = job
+          ? job.title + " · " + Math.round(100 * hireChance(s, role, job)) + "%"
+          : o.label;
+        const button = btn("yearChoice", i, "branch", esc(label), "choice");
+        const preview = o.preview ?? notes[o.effect];
+        return preview
           ? '<div class="option-card">' +
               button +
               '<details class="choice-preview"><summary>Последствия</summary><p>' +
-              esc(notes[o.effect]) +
+              esc(preview) +
               "</p></details></div>"
           : option(button, "act", o.effect);
       })
@@ -586,6 +685,31 @@ const filterButtons = (items, active, action) =>
     .join("")}</div>`;
 const memoryKey = (e) =>
   e.id != null ? "event:" + e.id : e.year + "|" + e.title + "|" + e.text;
+function logScene(entry) {
+  if (entry.scene) return entry.scene;
+  const legacy = {
+    "Пройти обследование": "checkup",
+    "Дни восстановления": "illness",
+    "Куплено жильё": "moving",
+    "Пополнение в семье": "child",
+    Прощание: "farewell",
+    "Конец главы": "death",
+  };
+  const type =
+    legacy[entry.title] ??
+    (entry.title === "Сделать предложение" &&
+    entry.text.includes("заключили брак")
+      ? "wedding"
+      : null);
+  if (!type) return null;
+  const p = s.people[entry.owner];
+  return {
+    id: "log-" + entry.id,
+    type,
+    major: true,
+    actor: { seed: p?.seed, gender: p?.gender, age: entry.age },
+  };
+}
 function historyFeed(entries, star = true) {
   const years = new Map();
   for (const e of entries) {
@@ -610,13 +734,43 @@ function historyFeed(entries, star = true) {
             events
               .map(
                 (item) =>
-                  '<article class="timeline-entry" data-kind="' +
+                  '<article class="timeline-entry" data-entry="' +
+                  (item.id ?? "") +
+                  '" data-kind="' +
                   esc(item.kind) +
                   '"><i aria-hidden="true"></i><div><strong>' +
+                  (item.month == null
+                    ? ""
+                    : '<small class="entry-month">' +
+                      (item.month + 1) +
+                      "-й мес.</small> ") +
                   esc(item.title) +
                   "</strong><p>" +
                   esc(moneyText(item.text)) +
                   "</p>" +
+                  factNote(item.fact) +
+                  (item.id != null && logScene(item)
+                    ? btn("sceneReplay", item.id, "play", "Посмотреть сцену")
+                    : "") +
+                  (item.rentalHome &&
+                  !s.dead &&
+                  s.awayHomes?.some((h) => h.id === item.rentalHome)
+                    ? btn(
+                        "rentalHome",
+                        item.rentalHome,
+                        "home",
+                        "Условия аренды",
+                      )
+                    : "") +
+                  (item.shopping &&
+                  pendingSearch(s, item.shopping.kind)?.id === item.shopping.id
+                    ? btn(
+                        "shoppingResume",
+                        item.shopping.kind + "/" + item.shopping.id,
+                        "right",
+                        "Посмотреть предложения",
+                      )
+                    : "") +
                   (item.source
                     ? '<a href="' +
                       esc(item.source) +
@@ -655,7 +809,9 @@ function historyFeed(entries, star = true) {
                 esc(e.title) +
                 "</strong><small>" +
                 esc(moneyText(e.text)) +
-                "</small></span>" +
+                "</small>" +
+                factNote(e.fact) +
+                "</span>" +
                 (e.source
                   ? '<a href="' +
                     esc(e.source) +
@@ -975,6 +1131,17 @@ function render() {
     isSame = main.dataset.lifeId === s?.lifeId;
   const scroll = isSame ? (history?.scrollTop ?? 0) : 0;
   const previousCanvas = activeCanvas;
+  const lastEntry = Number(main.dataset.lastEntry ?? 0);
+  const before = new Map(
+    [...main.querySelectorAll("[data-stat]")].map((n) => [
+      n.dataset.stat,
+      n.getAttribute("aria-valuenow"),
+    ]),
+  );
+  const oldPending =
+    main.querySelector(".moment-open")?.parentElement?.textContent;
+  const oldAge = main.querySelector(".hud-age strong")?.textContent;
+  const previousPlace = previousCanvas?.dataset.place;
   header.hidden = true;
   document.body.classList.toggle("on-title", home);
   document.body.dataset.screen = page;
@@ -993,6 +1160,28 @@ function render() {
   }
   if (!home) {
     portraits(main);
+    if (isSame && previousCanvas?.id === "landscape") {
+      for (const n of main.querySelectorAll("[data-stat]")) {
+        const old = before.get(n.dataset.stat),
+          now = n.getAttribute("aria-valuenow");
+        if (old != null && now != null && old !== now) {
+          n.style.setProperty("--old-stat", old + "%");
+          n.dataset.trend = Number(now) > Number(old) ? "up" : "down";
+        }
+      }
+      if (oldAge !== main.querySelector(".hud-age strong")?.textContent)
+        main.querySelector(".hud-age")?.classList.add("life-changed");
+      const pending = main.querySelector(".pending-moment");
+      if (pending && pending.textContent !== oldPending)
+        pending.classList.add("life-arrival");
+      if (lastEntry && s.logSerial > lastEntry)
+        main.querySelectorAll("[data-entry]").forEach((n) => {
+          if (+n.dataset.entry > lastEntry) n.classList.add("life-arrival");
+        });
+      if (previousPlace && previousPlace !== activeCanvas?.dataset.place)
+        main.querySelector(".live-scene")?.classList.add("life-place-change");
+    }
+    main.dataset.lastEntry = s.logSerial ?? 0;
     const feed = main.querySelector("[data-scroll-history]");
     if (feed) feed.scrollTop = scroll;
   }
@@ -1237,14 +1426,45 @@ function openMove() {
 function moveWindow() {
   modal("Куда переехать?", moving(s, moveDraft, { row, esc, btn }));
 }
+const spendingTitle = "Траты и образ жизни";
 function spendWindow() {
+  const tabs =
+    '<nav class="expense-tabs" aria-label="Разделы трат">' +
+    [
+      ["plan", "План на год"],
+      ["once", "Разовые траты"],
+    ]
+      .map(
+        ([id, label]) =>
+          '<button data-do="expenseTab" data-value="' +
+          id +
+          '" aria-pressed="' +
+          (expenseTab === id) +
+          '">' +
+          label +
+          "</button>",
+      )
+      .join("") +
+    "</nav>";
   modal(
-    "Траты и образ жизни",
-    expenses(
-      draftPlan ? { ...s, spending: draftPlan } : s,
-      { row, btn },
-      !!draftPlan,
-    ),
+    spendingTitle,
+    tabs +
+      (expenseTab === "once"
+        ? purchasePanel(s, { row, btn, esc }, catalogGroup)
+        : expenses(
+            draftPlan ? { ...s, spending: draftPlan } : s,
+            { row, btn },
+            !!draftPlan,
+          )),
+    true,
+  );
+}
+function showShoppingSearch(kind, search, offer) {
+  modal(
+    SEARCH_TYPES[kind].title,
+    shoppingEvent(s, kind, search, offer, { row, btn, esc }),
+    true,
+    "shopping-" + kind,
   );
 }
 function finishForm(target) {
@@ -1742,20 +1962,112 @@ async function onClick(event) {
       finishBirthReveal();
       break;
 
-    case "purchases":
-      modal("Разовые покупки", purchasePanel(s, { row, btn }));
-      break;
-    case "buyPurchase":
-      if (
-        windows.key() === "Разовые покупки" &&
-        buyPurchase(s, value, baseIncome(s), addLog)
-      ) {
-        viewRevision++;
-        commit();
-        modal("Разовые покупки", purchasePanel(s, { row, btn }));
-        toast("Покупка записана в летопись");
+    case "sceneReplay": {
+      const entry = s.log.find((item) => item.id === Number(value));
+      const event = entry && logScene(entry);
+      if (event) {
+        closeWindows();
+        scene?.replay(event);
+        activeCanvas?.scrollIntoView({ block: "nearest" });
       }
       break;
+    }
+    case "rentalHome": {
+      const h = s.awayHomes?.find((home) => home.id === Number(value));
+      if (h && !s.dead && age(s) >= 18)
+        modal(
+          "Недвижимость",
+          rentalPanel(s, h, { row, esc, btn }),
+          false,
+          "rental-" + h.id,
+        );
+      break;
+    }
+    case "rentalChoice": {
+      const [id, choice] = value.split("/");
+      if (
+        windows.key() !== "rental-" + id ||
+        !manageHome(s, Number(id), choice, addLog)
+      )
+        break;
+      viewRevision++;
+      windows.back();
+      commit();
+      if (windows.key() === "wallet") balance();
+      toast("Решение записано в летопись");
+      break;
+    }
+    case "expenseTab":
+      if (windows.key() === spendingTitle && ["plan", "once"].includes(value)) {
+        expenseTab = value;
+        spendWindow();
+        dlg.querySelector(".dialog-body").scrollTop = 0;
+      }
+      break;
+    case "buyPurchase":
+    case "shoppingUse": {
+      if (windows.key() !== spendingTitle || expenseTab !== "once") break;
+      const [id, index] = value.split("/");
+      const previousPersonal=personalView(s)?.token;
+      const done =
+        action === "buyPurchase"
+          ? buyPurchase(s, id, baseIncome(s), addLog)
+          : usePurchase(s, id, Number(index), addLog);
+      if (done) {
+        viewRevision++;
+        commit();
+        spendWindow();
+        if (s.gate==="personal" && personalView(s)?.token!==previousPersonal) sectionWindow("decision");
+        toast(
+          action === "buyPurchase"
+            ? "Покупка записана в летопись"
+            : "Событие записано в летопись",
+        );
+      }
+      break;
+    }
+    case "shoppingSearch":
+    case "shoppingResume":
+    case "shoppingCompare":
+    case "shoppingPick": {
+      const [kind, serial, key] = value.split("/");
+      if (!Object.hasOwn(SEARCH_TYPES, kind)) break;
+      let search = pendingSearch(s, kind);
+      if (action === "shoppingSearch") {
+        if (windows.key() !== spendingTitle || expenseTab !== "once") break;
+        search = startSearch(s, kind, baseIncome(s), addLog);
+        if (search) {
+          viewRevision++;
+          commit();
+        }
+      } else if (!search || search.id !== Number(serial)) break;
+      if (search) {
+        showShoppingSearch(kind, search, key);
+        dlg.querySelector(".dialog-body").scrollTop = 0;
+      }
+      break;
+    }
+    case "shoppingConfirm": {
+      const [kind, serial, key] = value.split("/");
+      if (windows.key() !== "shopping-" + kind) break;
+      const input = dlg.querySelector("#shopping-firm-name");
+      if (input && (!input.reportValidity() || !input.value.trim())) {
+        input.focus();
+        break;
+      }
+      if (
+        !finishPurchaseSearch(s, kind, Number(serial), key, input?.value.trim())
+      ) {
+        toast("Предложение больше недоступно");
+        break;
+      }
+      viewRevision++;
+      windows.back();
+      commit();
+      if (windows.key() === spendingTitle) spendWindow();
+      toast(key === "cancel" ? "Поиск завершён" : "Сделка записана в летопись");
+      break;
+    }
     case "payout":
     case "payoutPercent": {
       const percent = action === "payout" ? 100 : Number(value);
@@ -1775,6 +2087,8 @@ async function onClick(event) {
       break;
     }
     case "expenses":
+      catalogGroup = "all";
+      expenseTab = "plan";
       formChoice = null;
       draftPlan = canEditSpending(s)
         ? { ...defaultPlan(), ...s.spending }
@@ -1793,6 +2107,15 @@ async function onClick(event) {
         sound();
       }
       break;
+    case "personalChoice": {
+      const [token, id] = value.split("/");
+      if (
+        personalView(s)?.token === token &&
+        resolvePersonal(s, id, addLog, random)
+      )
+        commit();
+      break;
+    }
     case "firmDecision":
       if (chooseBusiness(s, value)) {
         commit();
@@ -1835,6 +2158,7 @@ async function onClick(event) {
       formChoice = { index, year: s.year, owner: s.active, effect };
       draftPlan = null;
       if (effect === "plan") {
+        expenseTab = "plan";
         draftPlan = { ...defaultPlan(), ...s.spending };
         spendWindow();
       } else if (effect === "move") openMove();
@@ -1911,6 +2235,7 @@ async function onClick(event) {
       modal(chapter(age(s))[1], '<canvas id="large-scene"></canvas>', true);
       largeScene = mountScene(document.querySelector("#large-scene"), {
         ...model(),
+        covered: false,
         paused: s.clock.paused,
       });
       break;
@@ -2109,6 +2434,18 @@ document.addEventListener("change", async (e) => {
     return;
   }
   if (
+    e.target.dataset.change === "catalog-group" &&
+    windows.key() === spendingTitle
+  ) {
+    catalogGroup = e.target.value;
+    spendWindow();
+    dlg.querySelector(".dialog-body").scrollTop = 0;
+    dlg
+      .querySelector("[data-change=catalog-group]")
+      ?.focus({ preventScroll: true });
+    return;
+  }
+  if (
     e.target.dataset.change === "life-speed" &&
     SPEEDS.includes(Number(e.target.value))
   ) {
@@ -2205,16 +2542,20 @@ function tick() {
     document.hidden ||
     dlg.open ||
     archiveBusy ||
+    scene?.presenting() ||
     s.dead ||
     main.querySelector(".choice-preview[open]")
   )
     return;
+  const quarter = Math.floor(s.clock.fraction * 4),
+    serial = s.logSerial;
   const crossed = elapse(s, Math.min(delta, 2000), prefs.auto);
-  if (crossed) {
+  if (crossed || serial !== s.logSerial) {
     save();
     render();
     if (s.dead) preserve();
   } else if (page === "life") {
+    if (quarter !== Math.floor(s.clock.fraction * 4)) scene?.update(model());
     const bar = document.querySelector("#year-fill"),
       months = document.querySelector("#age-months");
     if (bar) bar.style.width = s.clock.fraction * 100 + "%";

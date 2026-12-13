@@ -107,7 +107,9 @@ export function moving(s, draft, { row, esc, btn }) {
             ),
           ),
         ) +
-        (s.homeValue ? row("От продажи дома", money(s.homeValue)) : "") +
+        (s.homeValue
+          ? row("Недвижимость останется в собственности", money(s.homeValue))
+          : "") +
         '<p class="field-note">После переезда семья будет снимать жильё.' +
         (quote.abroad && s.contract
           ? " Текущий трудовой договор закончится."

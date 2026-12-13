@@ -1,3 +1,5 @@
+import { canOccupy } from "../game/real-estate.js";
+import { COUNTRIES } from "../data/countries.js";
 import { standardOfLiving } from "./character.js";
 import { businessBook } from "./management.js";
 import { jobName, currentJob } from "../game/employment.js";
@@ -11,7 +13,7 @@ import {
   worldLead,
 } from "../game/simulation.js";
 import { HOUSING } from "../game/people.js";
-import { money, currencyField, rateNote } from "./money.js";
+import { money, salaryMoney, currencyField, rateNote } from "./money.js";
 
 const sections = {
   overview: "Обзор",
@@ -71,6 +73,51 @@ export function sharedProperty(s, { row, esc }) {
     "</small></div></div>"
   );
 }
+const countryLabel = (code) =>
+  COUNTRIES.find((c) => c.code === code)?.name ?? code;
+export function rentalPanel(s, h, { row, esc, btn }) {
+  const id = h.id + "/";
+  return (
+    '<div class="shopping-confirm"><h3>' +
+    esc(h.name) +
+    "</h3><p>" +
+    esc(h.city + " · " + countryLabel(h.country)) +
+    "</p>" +
+    row("Арендная плата за год", money(h.rent)) +
+    row("Содержание за год", money(h.upkeep)) +
+    (h.lease
+      ? row("Договор", h.lease.from + "–" + h.lease.until) +
+        row("Доход после содержания", money(h.rent - h.upkeep))
+      : note(
+          "Жильцы готовы заключить договор на три года. Первый платёж поступит при следующем годовом расчёте. Содержание оплачивается и при простое.",
+        ) +
+        btn(
+          "rentalChoice",
+          id + "lease",
+          "key",
+          "Сдать на три года",
+          "primary",
+        ) +
+        (canOccupy(s, h)
+          ? btn("rentalChoice", id + "occupy", "home", "Заселиться самому")
+          : "") +
+        (h.declined === s.year
+          ? ""
+          : btn("rentalChoice", id + "hold", "clock", "Оставить свободным")) +
+        '<details class="budget-report"><summary>Продать объект</summary>' +
+        note(
+          "Право собственности перейдёт покупателю. Вся сумма поступит на личный счёт.",
+        ) +
+        btn(
+          "rentalChoice",
+          id + "sell",
+          "wallet",
+          "Продать за " + money(h.value),
+        ) +
+        "</details>") +
+    "</div>"
+  );
+}
 export function property(s, tab, { row, esc, btn, icon }) {
   if (!Object.hasOwn(sections, tab)) tab = "overview";
   const b = annualBudget(s),
@@ -100,7 +147,7 @@ export function property(s, tab, { row, esc, btn, icon }) {
   if (tab === "income")
     body =
       title("Бюджет на следующие 12 месяцев") +
-      `<div class="wealth-total compact-total"><small>${salaryLabel}</small><strong>${money(b.pay)} <em>/ год</em></strong><p>${age(s) < 14 ? "У ребёнка пока нет своего заработка. Деньги на семейном счёте принадлежат домохозяйству." : s.career === "none" ? "У героя пока нет оплачиваемой работы." : esc(jobName(s)) + (currentJob(s) ? " · " + esc(currentJob(s).employer) : "") + " · с учётом текущей экономики."}</p></div>` +
+      `<div class="wealth-total compact-total"><small>${salaryLabel}</small><strong>${salaryMoney(b.pay, s.country)} <em>/ год</em></strong><p>${age(s) < 14 ? "У ребёнка пока нет своего заработка. Деньги на семейном счёте принадлежат домохозяйству." : s.career === "none" ? "У героя пока нет оплачиваемой работы." : esc(jobName(s)) + (currentJob(s) ? " · " + esc(currentJob(s).employer) : "") + " · с учётом текущей экономики."}</p></div>` +
       title(personal ? "Личные поступления" : "Кто приносит деньги") +
       stat(salaryLabel, b.pay) +
       (personal ? [] : b.adults)
@@ -117,6 +164,10 @@ export function property(s, tab, { row, esc, btn, icon }) {
         )
         .join("") +
       stat("Помощь близких", b.support) +
+      (b.propertyCosts
+        ? stat("Арендная плата от жильцов за год", b.rentalIncome) +
+          stat("Содержание других объектов", b.propertyCosts)
+        : "") +
       stat("Дивиденды по последней выплате", b.dividend) +
       stat(personal ? "Мой доход за год" : "Доход семьи за год", b.income) +
       title("После повседневных расходов") +
@@ -165,6 +216,9 @@ export function property(s, tab, { row, esc, btn, icon }) {
     body =
       title(personal ? "Моё жильё" : "Где живёт семья") +
       row("Условия проживания", HOUSING[s.housing]) +
+      (s.housing === "owned" && s.homeDetails
+        ? row("Объект", esc(s.homeDetails.name))
+        : "") +
       stat("Стоимость жилья в собственности", s.homeValue) +
       note(
         {
@@ -177,6 +231,27 @@ export function property(s, tab, { row, esc, btn, icon }) {
             "Постоянного адреса пока нет. В летописи могут появиться предложения жилья.",
         }[s.housing],
       ) +
+      (s.awayHomes?.length
+        ? title("Жильё по другим адресам") +
+          s.awayHomes
+            .map(
+              (h) =>
+                '<article class="catalog-card"><h4>' +
+                esc(h.name) +
+                "</h4>" +
+                note(esc(h.city + " · " + countryLabel(h.country))) +
+                stat("Стоимость", h.value) +
+                row(
+                  "Состояние",
+                  h.lease
+                    ? "Сдано до конца " + h.lease.until + " г."
+                    : "Свободно",
+                ) +
+                btn("rentalHome", h.id, "home", "Управлять жильём") +
+                "</article>",
+            )
+            .join("")
+        : "") +
       note("Возможности для переезда появляются в летописи.");
   if (tab === "business")
     body =

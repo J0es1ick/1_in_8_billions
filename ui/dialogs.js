@@ -72,6 +72,7 @@ export function dialogNavigator(dialog, onDepthChange, revision = () => 0) {
     frame.fragment = null;
     frame.revision = revision();
     dialog.dataset.view = key;
+    dialog.dataset.motion = same ? "steady" : "enter";
     dialog.className = wide ? "wide-modal" : "";
     const back =
       frames.length > 1
@@ -108,6 +109,7 @@ export function dialogNavigator(dialog, onDepthChange, revision = () => 0) {
     const frame = current();
     dialog.className = frame.className;
     dialog.dataset.view = frame.key;
+    dialog.dataset.motion = "back";
     dialog.replaceChildren(frame.fragment);
     frame.fragment = null;
     restore(frame);

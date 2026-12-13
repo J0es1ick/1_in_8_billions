@@ -34,6 +34,11 @@ export function money(value, code = selected) {
     );
   return formats.get(formatKey).format(amount);
 }
+export function salaryMoney(amount, country) {
+  return country === "USA" && selected !== "USD"
+    ? money(amount) + " (" + Math.round(amount).toLocaleString("ru") + " USD)"
+    : money(amount);
+}
 export function moneyText(text = "") {
   return text.replace(/(-?\d+(?:[\u00a0\u202f ]\d{3})*)\s*\$/g, (_, v) =>
     money(Number(v.replace(/\s/g, ""))),

@@ -1,3 +1,6 @@
+import { purchaseStoryTitle } from "../game/pastimes.js";
+import { leaderProfile } from "../game/leadership.js";
+import { educationName } from "../game/education.js";
 import {
   age,
   annualBudget,
@@ -10,7 +13,7 @@ import {
   skill,
   SKILLS,
   currentJob,
-  definition,
+  careerLadder,
   gradeSalary,
   hiringMarket,
   review,
@@ -20,6 +23,7 @@ import {
   PURCHASES,
   STAT_NAMES,
   purchaseQuote,
+  useQuote,
   CATEGORIES,
   LEVELS,
   defaultPlan,
@@ -32,7 +36,8 @@ import {
   payoutQuote,
   businessSkills,
 } from "../game/business.js";
-import { money, currencyField } from "./money.js";
+import { SEARCH_TYPES, searchReason, pendingSearch } from "../game/shopping.js";
+import { money, moneyText, salaryMoney, currencyField } from "./money.js";
 const note = (t) => '<p class="field-note">' + t + "</p>";
 const head = (t) => '<h3 class="asset-title">' + t + "</h3>";
 function select(label, key, options, current, locked) {
@@ -104,7 +109,6 @@ export function expenses(s, { row, btn }, editing = false) {
     " · после трат и погашения долга " +
     money(b.net - b.payment) +
     "</p></div>" +
-    (editing ? btn("purchases", "", "shop", "Разовые покупки") : "") +
     (editing
       ? select(
           "Уровень жизни",
@@ -162,7 +166,13 @@ export function expenses(s, { row, btn }, editing = false) {
         " год</summary>" +
         stat("На счёте в начале", last.openingCash) +
         stat("Получено доходов", last.income) +
+        (last.rentalIncome
+          ? stat("В том числе аренда недвижимости", last.rentalIncome)
+          : "") +
         stat("Потрачено на жизнь", last.expenses) +
+        (last.propertyCosts
+          ? stat("В том числе содержание других объектов", last.propertyCosts)
+          : "") +
         Object.entries(CATEGORIES)
           .map(([k, c]) => stat("В том числе · " + c.name, last.categories[k]))
           .join("") +
@@ -193,40 +203,243 @@ export function expenses(s, { row, btn }, editing = false) {
     "</div>"
   );
 }
-export function purchasePanel(s, { row, btn }) {
-  const recent = (s.purchases ?? []).filter(
-    (p) => p.owner === s.active && p.year === s.year,
-  );
+const shelves = {
+  home: ["Дом и техника", ["computer", "fridge", "camera"]],
+  health: ["Движение и здоровье", ["bicycle", "checkup"]],
+  learn: ["Образование", ["course", "tools"]],
+  culture: ["Творчество и культура", ["concert", "museum", "music"]],
+  travel: ["Путешествия", ["journey", "holiday"]],
+  social: ["Друзья и город", ["community"]],
+  prestige: ["Престиж", []],
+};
+for (const [id, item] of Object.entries(PURCHASES))
+  if (item.group) shelves[item.group][1].push(id);
+function gainsText(gains) {
+  return Object.entries(gains)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => STAT_NAMES[k] + " +" + v.toLocaleString("ru"))
+    .join(" · ");
+}
+export function purchasePanel(s, { row, btn, esc }, selected = "all") {
+  const base = baseIncome(s);
+  const receipts = (s.purchases ?? [])
+    .filter((p) => p.owner === s.active)
+    .slice()
+    .reverse();
+  const searches = Object.entries(SEARCH_TYPES)
+    .map(([kind, event]) => {
+      const reason = searchReason(s, kind),
+        pending = pendingSearch(s, kind);
+      return (
+        '<article class="catalog-card"><h4>' +
+        event.name +
+        "</h4>" +
+        note(event.hint) +
+        (reason
+          ? note(reason)
+          : btn(
+              "shoppingSearch",
+              kind,
+              event.icon,
+              pending ? "Вернуться к предложениям" : event.button,
+            )) +
+        "</article>"
+      );
+    })
+    .join("");
+  function card(id) {
+    const item = PURCHASES[id],
+      q = purchaseQuote(s, id, base),
+      owned = item.object && s.belongings?.[id];
+    const title = owned ? item.object : q.name;
+    if (owned) {
+      const uses = item.uses
+        .map((_, index) => {
+          const use = useQuote(s, id, index);
+          return (
+            btn("shoppingUse", id + "/" + index, "right", use.label) +
+            note(gainsText(use.gains))
+          );
+        })
+        .join("");
+      const available = useQuote(s, id, 0);
+      return (
+        '<article class="catalog-card"><h4>' +
+        title +
+        "</h4><small>В хозяйстве с " +
+        owned.acquired +
+        " г.</small>" +
+        (available.reason
+          ? note(available.reason)
+          : "<details><summary>Использовать</summary>" + uses + "</details>") +
+        "</article>"
+      );
+    }
+    return (
+      '<article class="catalog-card"><h4>' +
+      title +
+      "</h4>" +
+      note(gainsText(q.gains) || "Характеристики достигли предела") +
+      (item.story
+        ? note("Событие · " + esc(purchaseStoryTitle(item.story)))
+        : "") +
+      (item.uses
+        ? "<small>После покупки · " +
+          item.uses.map((use) => use[0].toLocaleLowerCase("ru")).join(" или ") +
+          "</small>"
+        : "") +
+      (q.reason
+        ? '<div class="catalog-unavailable"><b>' +
+          money(q.cost) +
+          "</b><small>" +
+          (q.lockedTier ? "Престиж пока закрыт" : esc(moneyText(q.reason))) +
+          "</small></div>"
+        : btn("buyPurchase", id, "wallet", "Оплатить " + money(q.cost))) +
+      "</article>"
+    );
+  }
   return (
-    row("На личном счёте", money(s.cash)) +
-    note(
-      "Эффект и оплата применяются сразу. Каждая покупка доступна один раз за игровой год.",
+    '<div class="shopping-catalog"><div class="shop-balance">' +
+    row(
+      age(s) < 18 ? "Личный бюджет с 18 лет" : "На личном счёте",
+      age(s) < 18 ? "—" : money(s.cash),
     ) +
-    '<div class="spend-grid">' +
-    Object.keys(PURCHASES)
-      .map((id) => {
-        const q = purchaseQuote(s, id, baseIncome(s));
-        return (
-          '<div class="spend-category"><strong>' +
-          q.name +
-          "</strong>" +
-          note(
-            Object.entries(q.gains)
-              .map(([k, v]) => STAT_NAMES[k] + " +" + v.toLocaleString("ru"))
-              .join(" · "),
-          ) +
-          (q.reason
-            ? row("Цена", money(q.cost)) + note(q.reason)
-            : btn("buyPurchase", id, "wallet", "Купить за " + money(q.cost))) +
-          "</div>"
-        );
-      })
+    "</div>" +
+    '<label class="catalog-filter">Раздел каталога<select data-change="catalog-group"><option value="all">Все разделы · ' +
+    (Object.keys(PURCHASES).length + Object.keys(SEARCH_TYPES).length) +
+    "</option>" +
+    Object.entries({
+      major: ["Крупные решения", Object.keys(SEARCH_TYPES)],
+      ...shelves,
+    })
+      .map(
+        ([key, [name, ids]]) =>
+          '<option value="' +
+          key +
+          '" ' +
+          (selected === key ? "selected" : "") +
+          ">" +
+          name +
+          " · " +
+          ids.length +
+          "</option>",
+      )
+      .join("") +
+    "</select></label>" +
+    (["all", "major"].includes(selected)
+      ? head("Крупные решения") +
+        '<div class="catalog-grid">' +
+        searches +
+        "</div>"
+      : "") +
+    Object.entries(shelves)
+      .filter(([key]) => selected === "all" || selected === key)
+      .map(
+        ([key, [group, ids]]) =>
+          head(group) +
+          (key === "prestige"
+            ? note(
+                "Для владельцев компании с прибылью за два последних года и личным капиталом от " +
+                  money(base * 8) +
+                  ". Оплата с личного счёта.",
+              )
+            : "") +
+          '<div class="catalog-grid">' +
+          ids.map(card).join("") +
+          "</div>",
+      )
+      .join("") +
+    (receipts.length
+      ? '<details class="budget-report"><summary>История трат · ' +
+        receipts.length +
+        "</summary>" +
+        receipts
+          .map((p) =>
+            row(
+              p.year +
+                " · " +
+                esc(p.label ?? PURCHASES[p.id]?.name ?? "Разовая трата"),
+              money(p.cost),
+            ),
+          )
+          .join("") +
+        "</details>"
+      : "") +
+    "</div>"
+  );
+}
+export function shoppingEvent(s, kind, search, selected, { row, btn, esc }) {
+  const home = kind === "house",
+    prefix = kind + "/" + search.id + "/";
+  const offer = search.offers.find((o) => o.key === selected);
+  if (offer) {
+    const reserve = Math.round(offer.cost * 0.58);
+    return (
+      '<div class="shopping-confirm"><h3>' +
+      esc(offer.name) +
+      "</h3>" +
+      note(esc(offer.detail)) +
+      (home
+        ? row(
+            "Базовое содержание в год",
+            money(Math.round(baseIncome(s) * offer.upkeep)),
+          )
+        : '<label class="select-field">Название компании<input id="shopping-firm-name" maxlength="48" required value="' +
+          esc("Дом " + player(s).surname) +
+          '"></label>' +
+          row("Оборудование", money(offer.cost - reserve)) +
+          row("Оборотные средства", money(reserve)) +
+          row(
+            "Подготовка основателя",
+            Math.round(businessSkills(s, SECTORS[offer.key]) * 100) + " / 100",
+          )) +
+      row("На личном счёте", money(s.cash)) +
+      row(home ? "Цена жилья" : "Стартовый капитал", money(offer.cost)) +
+      (s.cash >= offer.cost
+        ? row("Останется после оплаты", money(s.cash - offer.cost)) +
+          btn(
+            "shoppingConfirm",
+            prefix + offer.key,
+            home ? "key" : "shop",
+            (home ? "Купить за " : "Открыть за ") + money(offer.cost),
+            "primary",
+          )
+        : note("До покупки не хватает " + money(offer.cost - s.cash))) +
+      btn("shoppingCompare", kind + "/" + search.id, "back", "К предложениям") +
+      "</div>"
+    );
+  }
+  return (
+    '<div class="shop-balance">' +
+    row("На личном счёте", money(s.cash)) +
+    "</div>" +
+    note(
+      (search.city ? esc(search.city) + " · " : "") +
+        "Предложения до конца " +
+        search.until +
+        " года. Просмотр бесплатный.",
+    ) +
+    '<div class="catalog-grid">' +
+    search.offers
+      .map(
+        (o) =>
+          '<article class="catalog-card"><h4>' +
+          esc(o.name) +
+          "</h4>" +
+          note(esc(o.detail)) +
+          row(home ? "Цена" : "Вложения", money(o.cost)) +
+          (home
+            ? row(
+                "Содержание в год",
+                money(Math.round(baseIncome(s) * o.upkeep)),
+              )
+            : row("Сфера", SECTORS[o.key].name)) +
+          btn("shoppingPick", prefix + o.key, "right", "Подробнее") +
+          "</article>",
+      )
       .join("") +
     "</div>" +
-    (recent.length
-      ? head("Чеки за " + s.year + " год") +
-        recent.map((p) => row(PURCHASES[p.id].name, money(p.cost))).join("")
-      : "")
+    btn("shoppingConfirm", prefix + "cancel", "close", "Отказаться от поиска")
   );
 }
 export function adulthoodPanel(s, { row, btn }) {
@@ -266,6 +479,7 @@ export function careerSummary(s, { row, esc, btn }) {
     "</details>";
   return (
     head(job ? "Трудовой договор" : "Профессиональный путь") +
+    (educationName(s) ? row("Образовательный путь", educationName(s)) : "") +
     (job
       ? ""
       : note(
@@ -277,14 +491,19 @@ export function careerSummary(s, { row, esc, btn }) {
         )) +
     (job
       ? row("Работодатель", esc(job.employer)) +
-        row("Оклад за год", money(gradeSalary(baseIncome(s), job))) +
+        row(
+          "Оклад за год",
+          salaryMoney(gradeSalary(baseIncome(s), job), s.country),
+        ) +
         row("Оценка работы", job.performance + " / 100") +
         row("Компания", hiringMarket(s, job).label) +
         '<details class="budget-report"><summary>Карьерная лестница · ' +
         (job.grade + 1) +
-        " из 6</summary>" +
-        definition(job.profession)
-          .titles.map((name, i) =>
+        " из " +
+        careerLadder(job.profession).length +
+        "</summary>" +
+        careerLadder(job.profession)
+          .map((name, i) =>
             row(
               i + 1 + ". " + esc(name) + (i === job.grade ? " · вы здесь" : ""),
               money(gradeSalary(baseIncome(s), { ...job, grade: i })) +
@@ -300,7 +519,10 @@ export function careerSummary(s, { row, esc, btn }) {
                 r.score +
                 ". Сейчас стаж " +
                 r.years +
-                " г.",
+                " г." +
+                (r.board
+                  ? " Совет также оценивает знания (88), профильный навык (75), организацию (40) и стаж в компании (18 лет). Подходящему кандидату могут предложить возглавить компанию."
+                  : ""),
             )
           : "") +
         "</details>"
@@ -334,6 +556,7 @@ export function businessDecision(s, { btn, esc, row }) {
     "</h2><p>" +
     event.detail +
     "</p>" +
+    row("Руководитель", esc(event.leader)) +
     row("На счёте компании", money(c.funds)) +
     '<div class="choices">' +
     event.options
@@ -425,7 +648,37 @@ export function businessBook(s, { row, esc, btn }) {
     return (
       head("«" + esc(firm.name) + "»") +
       row("Отрасль", SECTORS[firm.sector]?.name ?? "Предприятие") +
-      (firm.hqCity ? row("Главный офис", esc(firm.hqCity)) : "") +
+      (firm === s.company
+        ? row(
+            "Кто руководит",
+            esc(player(s).name) + " · " + esc(leaderProfile(s).summary),
+          )
+        : "") +
+      (firm.policy?.until >= s.year && !firm.closed
+        ? row(
+            "Действующее решение",
+            {
+              delegate: "Делегирование",
+              audit: "Проверка платежей",
+              sprint: "Работа по вечерам",
+            }[firm.policy.kind] +
+              " · до " +
+              firm.policy.until +
+              " г.",
+          )
+        : "") +
+      (firm.concept ? row("Направление", esc(firm.concept)) : "") +
+      (firm.hqCity
+        ? row(
+            "Главный офис",
+            esc(firm.hqCity) + (firm.hq ? " · " + esc(firm.hq) : ""),
+          )
+        : "") +
+      (firm.hq && firm.hq !== s.country
+        ? note(
+            "Вы управляете компанией из другой страны. Рабочие места и рынок сбыта остаются по адресу главного офиса.",
+          )
+        : "") +
       row("Основание", firm.opened ?? "Год не записан") +
       (founder
         ? row("Основатель", esc(founder.name + " " + founder.surname))
@@ -483,6 +736,11 @@ export function businessBook(s, { row, esc, btn }) {
                       money(x.ownerDividend),
                     )
                   : "") +
+                (x.delays ? row("Задержки и переделки", money(x.delays)) : "") +
+                (x.reinvested
+                  ? row("Из прибыли в оборудование", money(x.reinvested))
+                  : "") +
+                (x.leader ? row("Влияние руководителя", esc(x.leader)) : "") +
                 note(esc(x.reason)) +
                 "</details>",
             )
