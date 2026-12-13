@@ -1,5 +1,8 @@
 const lines = {
   play: "M7 4l12 8-12 8z",
+  pause: "M6 4h4v16H6z M14 4h4v16h-4z",
+  left: "M15 5l-7 7 7 7",
+  candle: "M8 11h8v10H8z M12 11V8 M12 2q-6 6 0 6t0-6z M5 21h14",
   tree: "M12 4v6m-7 5v-4h14v4M2 16h6v4H2zm14 0h6v4h-6zM9 2h6v4H9z",
   globe:
     "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M3 12h18 M12 3c-5 5-5 13 0 18 5-5 5-13 0-18z",
@@ -60,6 +63,40 @@ const lines = {
 export const icon = (name, size = 18) =>
   `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${lines[name] || lines.spark}"/></svg>`;
 const glyphs = {
+  wallet: [
+    ".....gggg..",
+    "..gggGGGg..",
+    ".yyyyyyyyy.",
+    "yYYYYYYYYYy",
+    "yYYYYyyyyyy",
+    "yYYYYyWWWyy",
+    "yYYYYyyyyyy",
+    "yYYYYYYYYYy",
+    ".yyyyyyyyy.",
+  ],
+  people: [
+    "..GGG..www..",
+    ".GGGGGwwwww.",
+    ".GgggGwwwww.",
+    "..ggg..www..",
+    "............",
+    ".GGGGG.rrrr.",
+    "GGGGGGgrrrrr",
+    "Gggggggrrrrr",
+    "ggggggg.rrr.",
+  ],
+  candle: [
+    "....Y....",
+    "...YY....",
+    "...YYY...",
+    "...YWY...",
+    "....y....",
+    "..wwwww..",
+    "..wWWWw..",
+    "..wWWWw..",
+    "..wWWWw..",
+    ".yyyyyyy.",
+  ],
   sprout: [
     "...............",
     "..........gggg.",
@@ -76,7 +113,7 @@ const glyphs = {
   heart: [
     "...........",
     ".rrr..rrr..",
-    "rwwrrrwr rr.".replace(" ", ""),
+    "rwwrrrwrrr.",
     "rrrrrrrrrr.",
     ".rrrrrrrr..",
     "..rrrrrr...",
@@ -163,7 +200,7 @@ export function pixel(type, size = 24) {
         cells.push(
           `<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[grid[y][x]]}"/>`,
         );
-  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${Math.max(...grid.map((x) => x.length))} ${grid.length}" shape-rendering="crispEdges">${cells.join("")}</svg>`;
+  return `<svg class="pixel-icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${Math.max(...grid.map((x) => x.length))} ${grid.length}" shape-rendering="crispEdges">${cells.join("")}</svg>`;
 }
 const letters = {
   В: ["11110", "11001", "11001", "11110", "11001", "11001", "11110"],

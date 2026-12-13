@@ -254,7 +254,8 @@ function savePrefs() {
   } catch {}
 }
 function toast(msg) {
-  const el = document.querySelector("#toast");
+  const el = (dlg.open && dlg.querySelector(".sheet-toast")) || document.querySelector("#toast");
+  document.querySelectorAll(".sheet-toast.show, #toast.show").forEach((item) => item.classList.remove("show"));
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
@@ -309,11 +310,7 @@ function portraits(root) {
   const standard = standardOfLiving(s);
   root.querySelectorAll("[data-portrait]").forEach((el) => {
     const p = s.people[el.dataset.portrait];
-    if (p)
-      drawPortrait(el, {
-        ...personModel(p, standard),
-        backdrop: el.closest(".life-hud") ? "#2a2d3c" : undefined,
-      });
+    if (p) drawPortrait(el, personModel(p, standard));
   });
 }
 const btn = (action, value, ic, title, cls = "outline") =>
@@ -402,7 +399,7 @@ function directions(gate = false) {
     open = DIRECTIONS.filter((v) => v.age <= a),
     upcoming = DIRECTIONS.filter((v) => v.age > a);
   const last = s.lastTraining;
-  return `<div class="direction-panel"><div class="event-label">Развитие · с 5 лет</div><h2>${gate ? "Чем хочется заниматься?" : "Векторы развития"}</h2><p>${a < 5 ? "В пять лет герой сможет выбрать первые занятия." : "Можно выбрать несколько интересов. Герой развивает их по очереди, а новые возможности появляются в летописи."}</p>${open.length ? `<div class="direction-grid">${open.map((v) => `<button class="direction-card ${active.includes(v.id) ? "selected" : ""}" ${d("direction", v.id)} aria-pressed="${active.includes(v.id)}"><span class="direction-icon">${icon(v.icon, 18)}</span><span><b>${v.name}</b><small>${v.effect}</small></span><i aria-hidden="true">${active.includes(v.id) ? "✓" : "+"}</i></button>`).join("")}</div><button class="linkish manual-choice" ${d("direction", "manual")}>${active.length ? "Снять предпочтения" : "Пока без предпочтений"}</button>` : ""}${last?.performed.length ? `<div class="training-note"><strong>Занятия за ${last.year} год</strong>${last.performed.map((x) => `<span>${esc(x.direction)} · ${esc(x.action)}</span>`).join("")}</div>` : ""}${
+  return `<div class="direction-panel"><div class="event-label">Развитие · с 5 лет</div><h2>${gate ? "Чем хочется заниматься?" : "Векторы развития"}</h2><p>${a < 5 ? "В пять лет герой сможет выбрать первые занятия." : "Можно выбрать несколько интересов. Герой развивает их по очереди, а новые возможности появляются в летописи."}</p>${open.length ? `<div class="direction-grid">${open.map((v) => `<button class="direction-card ${active.includes(v.id) ? "selected" : ""}" ${d("direction", v.id)} aria-pressed="${active.includes(v.id)}"><span class="direction-icon">${icon(v.icon, 18)}</span><span><b>${v.name}</b><small>${v.effect}</small></span><i aria-hidden="true">${icon(active.includes(v.id) ? "check" : "plus", 17)}</i></button>`).join("")}</div><button class="linkish manual-choice" ${d("direction", "manual")}>${active.length ? "Снять предпочтения" : "Пока без предпочтений"}</button>` : ""}${last?.performed.length ? `<div class="training-note"><strong>Занятия за ${last.year} год</strong>${last.performed.map((x) => `<span>${esc(x.direction)} · ${esc(x.action)}</span>`).join("")}</div>` : ""}${
     upcoming.length
       ? `<details class="upcoming" ${!open.length ? "open" : ""}><summary>Будущие направления</summary>${[
           ...new Set(upcoming.map((v) => v.age)),
@@ -680,7 +677,7 @@ const filterButtons = (items, active, action) =>
   `<div class="groups">${Object.entries(items)
     .map(
       ([k, v]) =>
-        `<button class="chip-button ${active === k ? "active" : ""}" ${d(action, k)}>${v}</button>`,
+        `<button class="chip-button ${active === k ? "active" : ""}" ${d(action, k)} aria-pressed="${active === k}">${v}</button>`,
     )
     .join("")}</div>`;
 const memoryKey = (e) =>
@@ -823,7 +820,7 @@ function historyFeed(entries, star = true) {
                     ' aria-label="Сохранить воспоминание" aria-pressed="' +
                     s.stars.includes(memoryKey(e)) +
                     '">' +
-                    (s.stars.includes(memoryKey(e)) ? "★" : "☆") +
+                    icon("star", 18) +
                     "</button>"
                   : "") +
                 "</article>",
@@ -1191,8 +1188,6 @@ function modal(title, body, wide = false, key = title) {
   largeScene = null;
   if (windows.key() === "record" && key !== "record") {
     stopFilm();
-    const control = dlg.querySelector("#film-play");
-    if (control) control.textContent = "▶ Смотреть фильм";
   }
   windows.open(key, title, body, wide);
   portraits(dlg);
@@ -1280,7 +1275,7 @@ function setup() {
     )
       .map(
         ([key, e]) =>
-          `<button class="era-opt ${key === eraDraft ? "active" : ""}" ${d("era", key)}><b>${e.year}</b><span><strong>${e.label}</strong><small>${e.caption}</small></span>${icon(key === eraDraft ? "check" : "clock", 16)}</button>`,
+          `<button class="era-opt ${key === eraDraft ? "active" : ""}" ${d("era", key)} aria-pressed="${key === eraDraft}"><b>${e.year}</b><span><strong>${e.label}</strong><small>${e.caption}</small></span>${icon(key === eraDraft ? "check" : "clock", 16)}</button>`,
       )
       .join(
         "",
@@ -1401,6 +1396,7 @@ function balance() {
             ' aria-pressed="' +
             (mode === walletMode) +
             '">' +
+            icon(mode === "personal" ? "user" : "people", 16) +
             (mode === "personal" ? "Личный" : "Семейный") +
             "</button>",
         )
@@ -1441,6 +1437,7 @@ function spendWindow() {
           '" aria-pressed="' +
           (expenseTab === id) +
           '">' +
+          icon(id === "plan" ? "calendar" : "shop", 16) +
           label +
           "</button>",
       )
@@ -1580,6 +1577,8 @@ async function refreshData() {
 function stopFilm() {
   clearInterval(filmTimer);
   filmTimer = 0;
+  const control = dlg.querySelector("#film-play");
+  if (control) control.innerHTML = icon("play", 16) + "Смотреть фильм";
 }
 function changePage(next) {
   if (next !== "home" && next !== "life") {
@@ -1795,7 +1794,7 @@ async function book() {
   const data = await memorialBook();
   modal(
     "Мемориал",
-    `<p>${data.shared ? "Общая книга этого сервера. Здесь появляются истории, которыми игроки решили поделиться." : "Книга памяти в этом браузере."}</p>${data.entries.map((r) => `<div class="mem-entry"><b>${esc(r.name)}</b><small>${r.born}–${r.ended} · ${esc(r.city)}</small><p>${esc(r.note)}</p><button class="outline" ${d("candle", r.id)}>🕯 ${num(r.candles)} · Зажечь свечу</button></div>`).join("") || '<p class="shelf-empty">Пока нет записей.</p>'}`,
+    `<p>${data.shared ? "Общая книга этого сервера. Здесь появляются истории, которыми игроки решили поделиться." : "Книга памяти в этом браузере."}</p>${data.entries.map((r) => `<div class="mem-entry"><b>${esc(r.name)}</b><small>${r.born}–${r.ended} · ${esc(r.city)}</small><p>${esc(r.note)}</p><button class="outline" ${d("candle", r.id)}>${icon("candle", 16)} ${num(r.candles)} · Зажечь свечу</button></div>`).join("") || '<p class="shelf-empty">Пока нет записей.</p>'}`,
   );
 }
 function showRecord(r) {
@@ -1858,25 +1857,21 @@ async function onClick(event) {
     case "film-prev":
       stopFilm();
       setFilm(filmFrame - 1);
-      document.querySelector("#film-play").textContent = "▶ Смотреть фильм";
       break;
     case "film-next":
       stopFilm();
       setFilm(filmFrame + 1);
-      document.querySelector("#film-play").textContent = "▶ Смотреть фильм";
       break;
     case "film-play":
       if (filmTimer) {
         stopFilm();
-        button.textContent = "▶ Смотреть фильм";
       } else {
         if (filmFrame === activeRecord.album.length - 1) setFilm(0);
-        button.textContent = "Ⅱ Пауза";
+        button.innerHTML = icon("pause", 16) + "Пауза";
         filmTimer = setInterval(() => {
           if (document.hidden || windows.key() !== "record") return;
           if (filmFrame === activeRecord.album.length - 1) {
             stopFilm();
-            button.textContent = "▶ Смотреть фильм";
           } else setFilm(filmFrame + 1);
         }, 850);
       }
@@ -2496,7 +2491,6 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "film-slider") {
     stopFilm();
     setFilm(+e.target.value);
-    document.querySelector("#film-play").textContent = "▶ Смотреть фильм";
   }
 });
 dlg.addEventListener("cancel", (e) => {

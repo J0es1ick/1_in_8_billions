@@ -344,7 +344,7 @@ export function property(s, tab, { row, esc, btn, icon }) {
   )
     .map(([id, label]) =>
       id === "expenses"
-        ? '<button class="chip-button" data-do="expenses" aria-label="Траты и образ жизни">Траты</button>'
+        ? `<button class="chip-button" data-do="expenses" aria-label="Траты и образ жизни">${icon("shop", 15)}Траты</button>`
         : `<button class="chip-button ${id === tab ? "active" : ""}" data-do="assetTab" data-value="${id}" aria-pressed="${id === tab}">${label}</button>`,
     )
     .join(

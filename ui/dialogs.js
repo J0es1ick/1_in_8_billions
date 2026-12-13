@@ -1,3 +1,18 @@
+import { icon, pixel } from "./icons.js";
+
+const emblems = new Map([
+  ["Новая жизнь", "sprout"], ["Где вы родитесь?", "globe"], ["Страна рождения", "globe"],
+  ["birth", "sprout"], ["hero", "sprout"], ["decision", "spark"], ["wallet", "wallet"],
+  ["archive", "book"], ["record", "book"], ["journal", "book"], ["map", "globe"],
+  ["dynasty", "people"], ["peers", "globe"], ["survival", "heart"], ["atlas", "globe"],
+  ["Траты и образ жизни", "coin"], ["Вывести деньги", "coin"], ["Мемориал", "candle"],
+  ["Куда переехать?", "flag"], ["Развитие героя", "sprout"], ["Статистика мира", "globe"],
+]);
+function emblem(key) {
+  if (key === "Настройки") return icon("settings", 22);
+  return pixel(emblems.get(key) ?? (key.startsWith("person-") ? "people" : "spark"), 23);
+}
+
 // A single native dialog keeps the game inert. Suspended views retain inputs, canvases and scroll.
 export function dialogNavigator(dialog, onDepthChange, revision = () => 0) {
   let frames = [],
@@ -56,6 +71,7 @@ export function dialogNavigator(dialog, onDepthChange, revision = () => 0) {
       same = old?.key === key;
     if (old) remember(old);
     else opener = bookmark(document.activeElement);
+    if (old) dialog.querySelector(".sheet-toast")?.classList.remove("show");
     if (!same) {
       const prior = frames.findIndex((f) => f.key === key);
       if (prior >= 0) frames = frames.slice(0, prior + 1);
@@ -76,16 +92,19 @@ export function dialogNavigator(dialog, onDepthChange, revision = () => 0) {
     dialog.className = wide ? "wide-modal" : "";
     const back =
       frames.length > 1
-        ? '<button class="sheet-back" data-do="back" aria-label="Назад" title="Назад">‹</button>'
+        ? '<button class="sheet-back" data-do="back" aria-label="Назад" title="Назад">' + icon("left", 20) + "</button>"
         : "";
     dialog.innerHTML =
       '<div class="dialog-head">' +
       back +
+      emblem(key) +
       '<h2 id="dialog-title" tabindex="-1">' +
       title +
-      '</h2><button class="square" aria-label="Закрыть" title="Закрыть" data-do="close">×</button></div><div class="dialog-body">' +
+      '</h2><button class="square" aria-label="Закрыть" title="Закрыть" data-do="close">' +
+      icon("x", 19) +
+      '</button></div><div class="dialog-body">' +
       html +
-      "</div>";
+      '</div><div class="sheet-toast" role="status" aria-live="polite"></div>';
     dialog.setAttribute("aria-labelledby", "dialog-title");
     if (!dialog.open) dialog.showModal();
     restore(frame);

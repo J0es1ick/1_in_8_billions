@@ -3,6 +3,33 @@ import assert from "node:assert/strict";
 import { startLife } from "../game/lifeline.js";
 import { circle } from "../game/simulation.js";
 import { elapsedMonths, heroMetrics, lifeScreen } from "../ui/life-view.js";
+import { icon, wordmark } from "../ui/icons.js";
+import { titleScreen } from "../ui/title.js";
+
+test("the opening scene has just two actions and a readable title", () => {
+  const menu = titleScreen(wordmark(), icon);
+  assert.deepEqual(
+    Array.from(menu.matchAll(/<button[^>]+data-do="([^"]+)"/g), (m) => m[1]),
+    ["new", "archive"],
+  );
+  assert.match(menu, /<h1[^>]+aria-label="Одна из миллиардов"/);
+  assert.match(menu, /id="title-art"/);
+});
+
+test("compact icon controls stay labelled and reflect the clock state", () => {
+  const s = startLife({ country: "USA", seed: 140 });
+  const view = () => lifeScreen(s, {
+    esc: String, portrait: () => "", log: () => "", pending: "", auto: false,
+  });
+  s.clock.paused = true;
+  const screen = view();
+  for (const label of [
+    "Кошелёк", "Семья", "Ровесники", "Скорость времени",
+    "Продолжить время", "Ускорить время", "Настройки",
+  ]) assert.ok(screen.includes(`aria-label="${label}"`), label);
+  s.clock.paused = false;
+  assert.match(view(), /data-do="pause" aria-label="Пауза"/);
+});
 
 test("the live HUD reads the hero's current stats and averages bonds with living companions", () => {
   const s = startLife({ country: "IND", seed: 45 });

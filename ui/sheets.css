@@ -1,385 +1,242 @@
-/* Game sheets share one frame. Only the body scrolls, so navigation stays within reach. */
+/* Only the sheet body scrolls. Its title and navigation are always reachable. */
 #dialog {
-  --sheet: #1c1f2b;
-  --surface: #222635;
-  --edge: #3c4254;
-  --quiet: #b5bac9;
-  --ink: #f4f0ea;
-  --accent: #eba06a;
-  width: min(510px, calc(100vw - 28px));
+  --sheet-gap: clamp(12px, 2.4vw, 20px);
+  width: min(516px, calc(100vw - 28px));
   max-width: none;
-  max-height: min(82dvh, 780px);
+  max-height: min(89vh, 840px);
+  max-height: min(89dvh, 840px);
   padding: 0;
   overflow: hidden;
-  color: var(--ink);
-  background: var(--sheet);
+  color: var(--white);
+  background: var(--night);
   border: 2px solid var(--edge);
-  border-radius: 5px;
-  box-shadow: 0 16px 64px #0009;
-}
-#dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-#dialog.wide-modal,
-#dialog.finance-dialog {
-  width: min(710px, calc(100vw - 28px));
-}
-#dialog::backdrop {
-  background: #070a124f;
-  backdrop-filter: blur(1.3px);
-}
-#dialog .dialog-head {
-  position: relative;
-  flex: 0 0 auto;
-  min-height: 54px;
-  padding: 9px 16px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border-bottom: 1px solid var(--edge);
-  background: #242837;
-}
-#dialog .dialog-head h2 {
-  margin: 0;
-  margin-right: auto;
-  color: var(--ink);
-  font-size: 19px;
-  line-height: 1.25;
-  font-weight: 650;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px #101121, 0 20px 68px #040515ae;
   overflow-wrap: anywhere;
 }
-#dialog .dialog-head h2:focus {
-  outline: none;
+#dialog[open] { display: flex; flex-direction: column }
+#dialog.wide-modal { width: min(752px, calc(100vw - 28px)) }
+#dialog::backdrop { background: #07091baf; backdrop-filter: blur(3px) }
+.dialog-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px var(--sheet-gap);
+  background: var(--surface);
+  border-bottom: 1px solid var(--edge);
+  box-shadow: inset 0 2px #ffffff0f;
 }
-#dialog .dialog-head button {
+.dialog-head h2 { margin-right: auto; font-size: clamp(18px, 2vw, 21px); outline: none }
+.dialog-head > .icon { color: var(--orange) }
+.dialog-head button, .small-star {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  padding: 0;
-  font:
-    22px/1 system-ui,
-    sans-serif;
-  color: #dddfe6;
-  background: #2b3040;
-  border: 1px solid #474e62;
-  border-radius: 3px;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  color: var(--quiet);
 }
-#dialog .dialog-head button:hover {
-  background: #373d50;
-  color: white;
-}
-#dialog .dialog-body {
-  min-height: 0;
-  padding: 16px 18px 20px;
+.dialog-head button:focus-visible { outline-offset: 1px }
+.dialog-body, .family-tree, .firm-years, .life-history {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #545a70 transparent;
+  scrollbar-color: #505d80 var(--night);
+  scrollbar-width: thin;
 }
-#dialog
-  :is(
-    button,
-    a,
-    input,
-    select,
-    textarea,
-    summary,
-    [tabindex="0"]
-  ):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.dialog-body {
+  padding: var(--sheet-gap);
+  min-height: 0;
 }
-#dialog :is(h1, h2, h3, h4) {
-  color: var(--ink);
-}
-#dialog .sheet-stack {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
-#dialog .sheet-section,
-#dialog .sheet-stack > .card {
-  min-width: 0;
-  background: #222533;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  padding: 12px 14px;
-}
-#dialog .sheet-section h3,
-#dialog .sheet-section .asset-title {
-  margin: 0 0 8px;
-  font-size: 15px;
-  color: #f2d0af;
-  font-weight: 650;
-  letter-spacing: 0;
-  text-transform: none;
-}
-#dialog .sheet-section > p,
-#dialog .sheet-intro,
-#dialog .sheet-empty,
-#dialog .sheet-section .field-note {
+.dialog-body > :first-child { margin-top: 0 }
+.dialog-body > :last-child { margin-bottom: 0 }
+.dialog-body > p, .sheet-intro, .sheet-section > p, .event > p, .ending > p,
+.direction-panel > p, .peer-intro p, .peer-copy p {
   color: var(--quiet);
   font-size: 14px;
-  line-height: 1.5;
-  margin: 6px 0 10px;
+  line-height: 1.53;
+  margin: 6px 0 12px;
 }
-#dialog .sheet-empty {
-  padding: 12px;
-  background: #242836;
-  border-left: 2px solid #777f97;
+.dialog-body > .outline + .outline { margin-block-start: 7px }
+.dialog-body > .primary + .outline { width: 100%; margin-top: 10px }
+.dialog-body > h3 { margin: 16px 0 9px }
+.sheet-stack, .shopping-confirm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
+.sheet-section, .card, .map-info, .shelf-empty, .sheet-empty, .note, .budget-report,
+.firm-years details, .spend-category, .business-option, .heir-option, .catalog-card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--soft-edge);
+  border-radius: var(--radius);
+  padding: 14px 16px;
 }
-#dialog .sheet-count {
-  font-size: 12px;
-  color: var(--quiet);
-  margin: 10px 0;
+.sheet-section > :last-child { margin-bottom: 0 }
+.sheet-section h3, .asset-title, .shelf-title, .panel-title {
+  color: var(--sun);
+  font-size: 16px;
+  font-weight: 650;
+  margin: 0 0 8px;
 }
-#dialog .sheet-fields {
+.sheet-section h3:not(:first-child), .asset-title:not(:first-child), .shelf-title:not(:first-child) {
+  margin-top: 18px;
+}
+.sheet-empty, .shelf-empty, .note { color: var(--quiet); font-size: 14px; padding: 16px }
+.note { margin-block: 12px; border-left: 3px solid var(--blue) }
+.sheet-count { font-size: 13px; color: var(--quiet); margin: 10px 0 }
+.sheet-fields, .setup-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   gap: 12px;
+  margin: 14px 0;
 }
-#dialog .sheet-links,
-#dialog .kin-list {
-  display: grid;
-  gap: 6px;
-}
-#dialog .sheet-links button,
-#dialog .kin-list .person-tile {
+:is(.sheet-fields, .setup-fields) .select-field { margin: 0 }
+.sheet-links, .kin-list { display: grid; gap: 8px }
+.kin-list { grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)) }
+.sheet-links button, .person-tile, .relative, .relative-identity, .shelf-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
   width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+}
+.sheet-links button > span, .person-tile > span:not(.portrait), .relative > span:not(.portrait),
+.shelf-item > span { flex: 1; min-width: 0 }
+.sheet-links button > svg:first-child { color: var(--orange) }
+:is(.sheet-links button, .person-tile, .relative-identity, .relative, .shelf-item, .setting-row) :is(strong,b,small,em) {
+  display: block;
+  line-height: 1.4;
+}
+:is(.sheet-links button, .person-tile, .relative-identity, .relative, .shelf-item, .setting-row, .relative-links) small,
+.legacy-hint { color: var(--quiet); font-size: 13px; margin-top: 2px }
+.person-tile .portrait { width: 44px; height: 44px }
+.person-tile > svg, .sheet-links button > svg:last-child { color: var(--quiet) }
+.sheet-start, .sheet-stack > .groups, .sheet-stack > .primary { margin: 0 }
+.sheet-start, [data-do="start"] { position: sticky; bottom: 0; z-index: 1; box-shadow: var(--gold-shadow), 0 0 0 5px var(--night) }
+.dialog-body:has(.sheet-start, [data-do="start"]) { scroll-padding-bottom: 70px }
+.setting-row, .dialog-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--soft-edge);
+}
+.setting-row button { flex: none }
+.setting-row button[aria-pressed] { min-width: 123px }
+.setting-row button[aria-pressed=true] .icon { color: var(--orange) }
+.relative-links { margin-top: 8px }
+.relative-links div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
+.relative-identity { padding: 0 }
+.legacy-hint { display: block; padding-top: 4px }
+.decision-sheet, .full-card.secondary-page { background: transparent; padding: 0; border: 0 }
+.event-label, .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  color: var(--sun);
+  font: 600 12px/1.45 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .065em;
+}
+.choices, .dream-grid, .direction-grid, .flex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.choices > .primary, .option-card > .primary { margin: 0 }
+.choice, .action-item, .direction-card {
   display: flex;
   align-items: center;
   gap: 10px;
   text-align: left;
-  padding: 9px 11px;
-  border: 1px solid var(--edge);
-  border-radius: 3px;
-  background: #292d3c;
-  color: var(--ink);
-}
-#dialog .sheet-links button > span,
-#dialog .kin-list .person-tile > span:not(.portrait) {
-  flex: 1;
-  min-width: 0;
-}
-#dialog .sheet-links strong,
-#dialog .sheet-links small,
-#dialog .kin-list strong,
-#dialog .kin-list small {
-  display: block;
-}
-#dialog .sheet-links small,
-#dialog .kin-list small {
-  color: var(--quiet);
-  font-size: 12px;
-}
-#dialog .sheet-links button:hover,
-#dialog .kin-list .person-tile:hover {
-  background: #34394c;
-}
-#dialog .kin-list {
-  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
-}
-#dialog .sheet-start {
-  width: 100%;
-  margin: 0;
-}
-#dialog .setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--edge);
-}
-#dialog .setting-row strong,
-#dialog .setting-row small {
-  display: block;
-}
-.setting-row small {
-  color: var(--quiet);
-  font-size: 12px;
-}
-#dialog .statrow {
-  border-color: var(--edge);
-  padding: 7px 0;
-  gap: 14px;
-}
-#dialog .statrow > span {
-  color: var(--quiet);
-  min-width: 0;
-  flex: 1;
-}
-#dialog .statrow > b {
-  color: var(--ink);
-  text-align: right;
-  max-width: 62%;
-  overflow-wrap: break-word;
-}
-#dialog .relative-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-#dialog .relative-identity strong,
-#dialog .relative-identity small {
-  display: block;
-}
-#dialog .relative-identity small,
-.relative-links small {
-  color: var(--quiet);
-}
-#dialog .relative-links {
-  margin-top: 8px;
-}
-.relative-links div {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.relative-links button {
-  background: #292e3c;
-  border: 1px solid #42495b;
-  color: #ece9e4;
-  padding: 4px 7px;
-  border-radius: 3px;
-}
-#dialog .chip-button.active,
-#dialog .asset-tabs .active {
-  color: #211c18;
-  background: var(--accent);
-  border-color: #d28b55;
-}
-#dialog .decision-sheet,
-#dialog .full-card.secondary-page {
-  padding: 0;
-  margin: 0;
-  max-width: none;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-#dialog .event {
-  padding: 0;
-}
-#dialog .groups {
-  flex-wrap: wrap;
-}
-#dialog .map-info {
-  border: 1px solid var(--edge);
-  background: #252937;
-  border-radius: 3px;
-}
-#dialog .map-info h3 {
-  margin: 0;
-}
-#dialog .journal-search #journal-search {
-  width: 100%;
-}
-#dialog .journal-search .life-history {
-  max-height: 48dvh;
-}
-#dialog .peer-intro:empty {
-  display: none;
-}
-#dialog .peer-intro {
-  margin: 0 0 12px;
-}
-#dialog .wallet-modes {
-  margin-top: 0;
-}
-#dialog .sheet-section .budget-report {
-  margin-top: 10px;
-}
-#dialog .legacy-hint {
-  display: block;
-  padding-top: 5px;
-  color: var(--quiet);
-}
-.life-screen .lens-tabs {
-  align-items: center;
-  justify-content: space-between;
-}
-.life-screen .lens-tabs h1 {
+  padding: 12px;
+  min-height: 52px;
   font-size: 14px;
-  margin: 0;
-  padding: 6px 13px;
-  color: #241c18;
-  background: var(--orange);
-  font-weight: 650;
-  line-height: 1.25;
+  font-weight: 600;
 }
-.life-screen .lens-tabs nav {
+.action-item, .direction-card { align-items: flex-start }
+.choice .icon:last-child, .direction-card i { margin-left: auto }
+.direction-card i { font-style: normal; color: var(--quiet) }
+.direction-card.selected i, .direction-icon, .action-item .icon { color: var(--orange) }
+.direction-card small, .action-item small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--quiet);
+}
+.manual-choice { margin: 9px 0 }
+.option-card {
   display: flex;
-  align-items: stretch;
-  gap: 3px;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
-.life-screen .lens-tabs nav button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-@media (max-width: 560px) {
-  #dialog,
-  #dialog.wide-modal,
-  #dialog.finance-dialog {
-    width: calc(100vw - 18px);
-    max-height: 87dvh;
-  }
-  #dialog .dialog-head {
-    padding: 7px 10px;
-    min-height: 46px;
-  }
-  #dialog .dialog-head h2 {
-    font-size: 17px;
-  }
-  #dialog .dialog-body {
-    padding: 12px;
-  }
-  #dialog .sheet-section,
-  #dialog .sheet-stack > .card {
-    padding: 10px;
-  }
-  #dialog .sheet-fields {
-    gap: 7px;
-  }
-  #dialog .statrow {
-    font-size: 13px;
-  }
-  #dialog .map-info {
-    padding: 12px;
-  }
-  .life-screen .lens-tabs nav {
-    flex: 1;
-  }
-  .life-screen .lens-tabs nav button {
-    font-size: 12px;
-  }
-  .life-screen .lens-tabs h1 {
-    font-size: 13px;
-    padding-inline: 9px;
-  }
-}
-@media (max-width: 359px) {
-  .life-screen .lens-tabs nav button svg {
-    display: none;
-  }
-}
-.business-option,
-.heir-option {
+.option-card > button { width: 100%; flex: 1; box-shadow: var(--frame); border-color: transparent }
+.option-card > .primary { box-shadow: var(--gold-shadow) }
+.option-card > button:has(+ details) { border-radius: 3px 3px 0 0 }
+.option-card > strong { padding: 12px 12px 0; font-size: 14px }
+.option-card > p, .impact p { margin: 8px 12px 10px; font-size: 13px; color: var(--quiet) }
+.option-card:has(details[open]) { align-self: start }
+.choice-preview { border-top: 1px solid var(--edge) }
+.choice-preview summary { font-size: 13px; padding: 9px 12px }
+.choice-preview summary:hover { background: var(--raised) }
+.impact { padding: 0 12px 8px }
+.impact p { margin-inline: 0 }
+.impact .statrow { font-size: 13px; padding-block: 5px }
+.impact .statrow b { color: var(--sun) }
+.upcoming { border-top: 1px solid var(--edge); margin-top: 12px }
+.outcome, .training-note { margin: 14px 0; padding: 12px; background: var(--surface); border-left: 3px solid var(--mint) }
+.training-note, .outcome { display: grid; gap: 6px; font-size: 14px }
+.outcome b { color: var(--mint) }
+.outcome .impact { padding: 0 }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chips span { background: var(--raised); padding: 4px 8px; font-size: 13px }
+.map-info { display: flex; align-items: center; gap: 18px }
+.map-info canvas { width: 100px; height: 100px }
+.map-info small, .map-info p { color: var(--quiet) }
+.search { position: relative; display: block; margin: 14px 0 }
+.search .icon { position: absolute; top: 13px; left: 12px; color: var(--quiet) }
+#search { padding-left: 38px }
+.atlas-row {
   display: grid;
-  gap: 0.35rem;
-  padding: 0.8rem;
-  border: 1px solid var(--line, #475467);
-  border-radius: 0.5rem;
+  align-items: center;
+  grid-template-columns: 34px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .8fr);
+  gap: 10px;
+  width: 100%;
+  padding: 10px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--soft-edge);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
-.business-option p,
-.heir-option p {
-  margin: 0;
+.atlas-header { font-size: 12px; color: var(--quiet) }
+.atlas-row b { color: var(--mint) }
+.flag-code { color: var(--blue); background: var(--raised); padding: 4px; text-align: center; font: bold 12px var(--mono) }
+#large-scene { width: 100%; height: clamp(160px, 42vh, 350px) }
+@media (max-width: 560px) {
+  #dialog, #dialog.wide-modal { width: calc(100vw - 18px); max-height: 92dvh }
+  .dialog-head { padding: 8px 11px; gap: 9px; min-height: 52px }
+  .sheet-section, .card:not(.decision-sheet, .secondary-page), .map-info { padding: 12px }
+  .sheet-fields, .setup-fields { gap: 8px }
+  .map-info canvas { width: 72px; height: 72px }
+  .atlas-row { font-size: 12px; gap: 5px; padding-inline: 2px; grid-template-columns: 27px 1.5fr 1fr .75fr }
+  .atlas-header { font-size: 11px }
+  .sheet-stack { gap: 11px }
+  .setting-row { flex-wrap: wrap }
+  .setting-row > span { flex: 1 1 130px }
+  .dialog-head:has(.sheet-back) > :is(.icon, .pixel-icon) { display: none }
 }
-.heir-option + .heir-option {
-  margin-top: 0.55rem;
+@media (max-height: 520px) {
+  #dialog { max-height: 95dvh }
+  .dialog-head { min-height: 48px; padding-block: 5px }
+  .sheet-start, [data-do="start"] { position: static }
 }

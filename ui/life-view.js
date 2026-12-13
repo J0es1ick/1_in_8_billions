@@ -4,7 +4,7 @@ import { SPEEDS, currentCity } from "../game/lifeline.js";
 import { DIRECTIONS } from "../game/directions.js";
 import { PLACES, placeKind } from "../game/relocation.js";
 import { jobName } from "../game/employment.js";
-import { icon } from "./icons.js";
+import { icon, pixel } from "./icons.js";
 
 const metricTypes = [
   ["health", "heart", "Здоровье", "#e88c83"],
@@ -32,18 +32,14 @@ function hud(s, { esc, portrait }) {
   const me = player(s),
     c = countryOf(s),
     years = age(s);
-  const nation = /^[A-Z]{2}$/.test(c.iso2)
-    ? String.fromCodePoint(
-        ...[...c.iso2].map((ch) => 127397 + ch.charCodeAt(0)),
-      )
-    : "";
+  const nation = /^[A-Z]{2}$/.test(c.iso2) ? c.iso2 : "";
   const stats = heroMetrics(s)
-    .map(({ label, value, color }) => {
+    .map(({ label, value, color, icon: glyph }) => {
       const n = value == null ? null : Math.round(value);
-      return `<div class="hud-stat" data-stat="${label}" style="--stat:${color};--value:${n ?? 0}%" ${n == null ? 'aria-label="Отношения: пока нет близких"' : `role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"`}><div><span>${label}</span><b>${n ?? "—"}</b></div><i class="segment-track" aria-hidden="true"><i></i></i></div>`;
+      return `<div class="hud-stat" data-stat="${label}" style="--stat:${color};--value:${n ?? 0}%" ${n == null ? 'aria-label="Отношения: пока нет близких"' : `role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"`}><div><span>${icon(glyph, 15)}${label}</span><b>${n ?? "—"}</b></div><i class="segment-track" aria-hidden="true"><i></i></i></div>`;
     })
     .join("");
-  return `<header class="life-hud"><div class="life-identity"><button class="identity-link" data-do="page" data-value="hero" aria-label="Карточка персонажа · ${esc(me.name)}">${portrait(me)}<span><strong>${esc(me.name + " " + me.surname)}</strong><small><span class="nation-flag" aria-hidden="true">${nation}</span>${esc(c.name)}<i>·</i>${s.year}</small></span></button><div class="hud-age"><div><strong>${years}</strong> ${ageText(years).split(" ")[1]}</div><small><span id="age-months">${elapsedMonths(s)}</span> мес.</small></div></div>
+  return `<header class="life-hud"><div class="life-identity"><button class="identity-link" data-do="page" data-value="hero" aria-label="Карточка персонажа · ${esc(me.name)}">${portrait(me)}<span><strong>${esc(me.name + " " + me.surname)}</strong><small><span class="nation-flag" aria-hidden="true">${nation}</span><span class="country-name">${esc(c.name)}</span><i>·</i>${s.year}</small></span></button><div class="hud-age"><div><strong>${years}</strong> ${ageText(years).split(" ")[1]}</div><small><span id="age-months">${elapsedMonths(s)}</span> мес.</small></div></div>
   <div class="year-track segment-track" title="До следующего дня рождения" aria-hidden="true"><i id="year-fill" style="width:${s.clock.fraction * 100}%"></i></div><div class="hud-stats" aria-label="Характеристики персонажа">${stats}</div></header>`;
 }
 function landscape(s, esc) {
@@ -98,7 +94,7 @@ function momentCard(s, title, esc) {
   return `<button class="pending-moment" data-do="page" data-value="${s.awaitingBirthStart ? "birth" : "decision"}"><span class="moment-icon" aria-hidden="true">${s.dead ? "✦" : "?"}</span><span><strong>${lead}</strong><small>${esc(title)}</small></span><span class="moment-open">Открыть ${icon("right", 12)}</span></button>`;
 }
 function dockButton(action, value, name, glyph) {
-  return `<button class="dock-item" data-do="${action}" data-value="${value}" title="${name}" aria-label="${name}">${icon(glyph, 20)}<span>${name}</span></button>`;
+  return `<button class="dock-item" data-do="${action}" data-value="${value}" title="${name}" aria-label="${name}">${pixel(glyph, 22)}<span>${name}</span></button>`;
 }
 function dock(s, auto) {
   const state = s.dead
@@ -133,5 +129,5 @@ export function lifeScreen(s, { esc, portrait, log, pending, auto }) {
         "</span></button>",
     )
     .join("");
-  return `<div class="life-screen">${hud(s, { esc, portrait })}${landscape(s, esc)}${focusCard(s, esc)}<section class="live-journal" aria-label="Летопись"><div class="lens-tabs"><h1>Летопись</h1><nav aria-label="Обзор жизни">${shortcuts}</nav></div><div class="journal-sheet"><div class="lens-pane">${log()}</div>${momentCard(s, pending, esc)}</div></section>${dock(s, auto)}</div>`;
+  return `<div class="life-screen">${hud(s, { esc, portrait })}${landscape(s, esc)}${focusCard(s, esc)}<section class="live-journal" aria-label="Летопись"><div class="lens-tabs"><h1>${pixel("book", 17)}Летопись</h1><nav aria-label="Обзор жизни">${shortcuts}</nav></div><div class="journal-sheet"><div class="lens-pane">${log()}</div>${momentCard(s, pending, esc)}</div></section>${dock(s, auto)}</div>`;
 }

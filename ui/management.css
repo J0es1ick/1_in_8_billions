@@ -1,9 +1,69 @@
-.spend-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
-.spend-category,.budget-report,.firm-years details{border:1px solid #415247;border-radius:10px;padding:12px;background:#1d2b25}
-.spend-category .select-field{margin:0}.spend-category .field-note{min-height:2.5em}
-.budget-report,.firm-years{margin:14px 0}.budget-report summary,.firm-years summary{cursor:pointer;font-weight:650}
-.firm-years,.life-history{max-height:28rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
-.firm-years details+details{margin-top:6px}.life-history{padding-right:8px}.journal-preview .life-history{max-height:18rem}
-.history-year{position:sticky;top:0;z-index:1;background:#202e27;margin:0;padding:6px 10px;display:flex;justify-content:space-between;gap:8px;font-size:15px;color:#edddba}.history-year small{color:#aec2b0;font-size:12px}
-.life-history article{padding:8px 10px}.history-year+article{border-top:0}.management-links{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-@media(max-width:560px){.spend-grid{grid-template-columns:1fr}.life-history{max-height:65vh}}
+/* History, peers, albums and the memorial. */
+.peer-grid, .record-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.peer-card { text-align: left; overflow: hidden; display: flex; flex-direction: column }
+.peer-picture, .replay-still, .film-frame {
+  overflow: hidden;
+  width: 100%;
+  background: var(--surface);
+}
+.peer-picture canvas, .replay-still canvas, .film-frame canvas { width: 100%; height: auto; aspect-ratio: 2.55 }
+.replay-still { margin-bottom: 12px; border-radius: var(--radius) }
+.peer-copy { padding: 14px; width: 100%; flex: 1; display: flex; flex-direction: column }
+.peer-copy h2 { font-size: 18px }
+.peer-copy small { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--blue); margin-top: auto }
+.peer-intro { margin-bottom: 14px }
+.record-numbers { margin: 14px 0; font-variant-numeric: tabular-nums }
+.record-numbers > div { background: var(--raised); padding: 10px; border-radius: var(--radius) }
+.record-numbers b, .record-numbers small, .archive-line small, .mem-entry small { display: block }
+.record-numbers small, .archive-line small, .mem-entry small { color: var(--quiet); font-size: 13px }
+.record-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start }
+.record-grid .card:has(.film-frame) { padding: 0; overflow: hidden }
+.record-grid .muted { margin: 7px 0 }
+.film-frame { position: relative }
+.film-frame canvas { aspect-ratio: 1.85 }
+.film-frame b { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); background: #101119e8; padding: 5px 9px; font-size: 13px }
+.film-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px }
+.film-controls input { flex: 1; min-width: 80px }
+.film-controls button { min-width: 38px; padding-inline: 8px }
+#film-play { flex: 1 1 145px }
+.album-log { margin-top: 15px }
+.mem-entry { border-top: 1px solid var(--soft-edge); padding: 14px 0 }
+.mem-entry p { margin: 7px 0 }
+.life-history { max-height: 48dvh; padding-inline: 3px 8px; scrollbar-gutter: stable }
+.history-year {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--raised);
+  padding: 7px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--sun);
+}
+.history-year small { color: var(--quiet); font-size: 12px }
+.archive-line { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--soft-edge) }
+.history-year + .archive-line { border-top: 0 }
+.archive-line > b { font: 600 13px var(--mono); color: var(--sun); max-width: 30% }
+.archive-line span { flex: 1; font-size: 14px }
+.archive-line small { margin-top: 3px }
+.archive-line a { font-size: 13px }
+.small-star[aria-pressed="true"] { color: var(--sun); border-color: var(--orange) }
+.small-star[aria-pressed="true"] svg { fill: currentColor }
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px }
+.shelf-portrait { width: 46px; height: 46px; flex: none; border-radius: 2px }
+.shelf-item em { color: var(--sun); font-size: 13px; font-style: normal }
+@media (max-width: 700px) {
+  .peer-grid, .record-grid { grid-template-columns: minmax(0, 1fr) }
+  .record-numbers { gap: 7px }
+  .archive-line { gap: 7px }
+  .shelf-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px }
+  .shelf-portrait { grid-row: span 2 }
+  .shelf-item em { grid-column: 2 }
+  .peer-picture canvas { aspect-ratio: 2.9 }
+}
