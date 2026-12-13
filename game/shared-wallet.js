@@ -75,3 +75,14 @@ export function transferShared(s, mate, direction, amount) {
   s.sharedWallet = wallet;
   return true;
 }
+
+export const worth = (s) =>
+  Math.round(
+    s.cash +
+      (s.sharedWallet?.own ?? 0) +
+      (s.savings ?? 0) +
+      (s.investment ?? 0) +
+      s.company.value * s.company.share +
+      s.homeValue -
+      s.debt,
+  );

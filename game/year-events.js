@@ -1,3 +1,5 @@
+import { familyInvitations } from "./close-circle.js";
+import { standardOfLiving } from "./education.js";
 import { actions, addLog, age, baseIncome, player } from "./simulation.js";
 import { managesFirm } from "./business.js";
 import { partnerOf, sharesHome } from "./relationships.js";
@@ -63,7 +65,10 @@ export function offerYear(s) {
       ["curiosity", "health"],
       0.55,
     );
-    if (a < 18)
+    if (
+      a < 18 &&
+      !["home", "trade", "independent"].includes(me.education?.track)
+    )
       add(
         "classmates",
         "Встреча после занятий",
@@ -73,6 +78,52 @@ export function offerYear(s) {
           act("social", "Позвать знакомых"),
         ],
         ["people"],
+      );
+  }
+  const track = me.education?.track;
+  if (a >= 8 && a < 16 && track === "home") {
+    add(
+      "returnClass",
+      s.city?.area === "rural"
+        ? "Попутчики до школы"
+        : "Место в соседней школе",
+      s.city?.area === "rural"
+        ? "Соседняя семья ездит на занятия и предлагает брать героя с собой несколько дней в неделю."
+        : "Учитель приглашает прийти на занятия по расписанию, которое можно совместить с домашними делами.",
+      [
+        choice("backToSchool", "Вернуться к урокам и помогать дома"),
+        act("social", "Обсудить дела с родными"),
+      ],
+      ["curiosity", "people"],
+      2.4,
+    );
+  }
+  if (a >= 9 && a < 18 && track && track !== "home") {
+    const means = standardOfLiving(s);
+    if (means === "modest")
+      add(
+        "sharedBooks",
+        "Учебники на двоих",
+        "Новый комплект дорог для семьи. Знакомые предлагают делить книги и готовиться по очереди.",
+        [
+          act("study", "Вместе разобрать задания"),
+          act("friend", "Найти напарника для занятий"),
+        ],
+        ["curiosity", "people"],
+        1.8,
+      );
+    if (means === "affluent")
+      add(
+        "summerStudio",
+        "Свободное место в студии",
+        "Семья может устроить героя на летние занятия. Мастерская и творческая студия набирают небольшие группы.",
+        [
+          act("train:craft", "Пойти в мастерскую"),
+          act("train:arts", "Попробовать творческую студию"),
+          act("rest", "Оставить лето свободным"),
+        ],
+        ["craft", "art"],
+        1.7,
       );
   }
   if (a >= 14 && (!managesFirm(s) || active.has("employment"))) {
@@ -87,10 +138,42 @@ export function offerYear(s) {
       .filter((x) => x.vacancy)
       .sort((x, y) => {
         const score = (v) =>
-          (v.vacancy.career === favored ? 0.6 : 0) + draw(s, v.id);
+          (v.vacancy.career === favored ? 0.6 : 0) +
+          (v.vacancy.priorGrade ? 0.95 : 0) +
+          draw(s, v.id);
         return score(y) - score(x);
       })
       .slice(0, 3);
+    const trained = me.education?.track;
+    const mentor = s.people[me.studyContacts?.mentor];
+    const contact = s.people[me.studyContacts?.campus];
+    if (
+      !s.contract &&
+      ((trained === "trade" && mentor?.died === null) ||
+        (trained === "graduate" && contact?.died === null))
+    ) {
+      const apprentice = trained === "trade",
+        friend = apprentice ? mentor : contact;
+      const jobs = available
+        .filter(
+          (v) =>
+            v.vacancy &&
+            (apprentice
+              ? v.vacancy.career === "trade"
+              : v.vacancy.career === "science" ||
+                v.vacancy.profession === "developer"),
+        )
+        .slice(0, 2);
+      add(
+        "referral",
+        apprentice ? "Вакансия от наставника" : "Весть от выпускников",
+        friend.name +
+          " делится вакансией по знакомому профилю. При найме учтут знания и практику героя.",
+        jobs.map((v) => act(v.id, v.title)),
+        ["employment", apprentice ? "craft" : "science"],
+        3.6,
+      );
+    }
     add(
       "work",
       s.career === "none" || s.career === "business"
@@ -113,8 +196,7 @@ export function offerYear(s) {
       "Возможность переезда",
       "Появилась возможность сменить место жительства. Перед решением можно выбрать город и посмотреть цену.",
       [
-        s.cash + s.homeValue >= Math.round(base * 0.12) &&
-          act("move", "Посмотреть города"),
+        s.cash >= Math.round(base * 0.12) && act("move", "Посмотреть города"),
         act("buy", "Купить дом здесь"),
         act("sell", "Продать своё жильё"),
         act("rent", "Снять отдельное жильё"),
@@ -250,6 +332,20 @@ export function offerYear(s) {
       0.65,
     );
   }
+  const family = familyInvitations(s).sort(
+    (a, b) => draw(s, "pick-" + a.id) - draw(s, "pick-" + b.id),
+  )[0];
+  if (family) {
+    add(
+      family.id,
+      family.title,
+      family.text,
+      family.choices,
+      ["kin", "people"],
+      2.8,
+    );
+    Object.assign(offers.at(-1), { person: family.person, fact: family.fact });
+  }
   if (!offers.length)
     offers.push({
       id: "quiet",
@@ -267,8 +363,11 @@ export function offerYear(s) {
       title: event.title,
       text: event.text,
       choices: event.choices,
+      ...(event.person ? { person: event.person } : {}),
+      ...(event.fact ? { fact: event.fact } : {}),
     };
     (s.eventYears ??= {})[event.id] = s.year;
     addLog(s, event.title, event.text, "life");
+    if (event.fact) s.log[0].fact = event.fact;
   }
 }

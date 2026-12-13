@@ -1,3 +1,14 @@
+import { worth } from "./shared-wallet.js";
+export { worth };
+import { habitsYear } from "./pastimes.js";
+import {
+  keepHomeOnMove,
+  occupiedValue,
+  rentalAccounts,
+  rentalYear,
+} from "./real-estate.js";
+import { buyHome } from "./shopping.js";
+import { cue } from "./moments.js";
 import {
   projectSharedWallet,
   settleSharedWallet,
@@ -87,16 +98,6 @@ export function birthPool(era, world, rule = "births") {
 export const statistics = (s) => demographics(countryOf(s), s.era, s.world);
 export const player = (s) => s.people[s.active];
 export const age = (s, p = player(s)) => (p.died ?? s.year) - p.born;
-export const worth = (s) =>
-  Math.round(
-    s.cash +
-      (s.sharedWallet?.own ?? 0) +
-      (s.savings ?? 0) +
-      (s.investment ?? 0) +
-      s.company.value * s.company.share +
-      s.homeValue -
-      s.debt,
-  );
 export const baseIncome = (s) =>
   Math.max(
     1,
@@ -115,10 +116,22 @@ function weighted(s, arr, weight) {
   let point = random(s) * arr.reduce((a, x) => a + weight(x), 0);
   return arr.find((x) => (point -= weight(x)) < 0) ?? arr.at(-1);
 }
-export function addLog(s, title, text, kind = "life") {
+export function addLog(
+  s,
+  title,
+  text,
+  kind = "life",
+  moment,
+  major = true,
+  guest,
+) {
   s.logSerial = (s.logSerial ?? s.log.length) + 1;
   s.log.unshift({
     id: s.logSerial,
+    ...(moment ? { scene: cue(s, moment, major, guest) } : {}),
+    ...(s.clock
+      ? { month: Math.max(0, Math.min(11, Math.floor(s.clock.fraction * 12))) }
+      : {}),
     year: s.year,
     age: age(s),
     owner: s.active,
@@ -156,6 +169,11 @@ export function relationship(s, p) {
   if (p.id === me.partner) return partnerRole(me, p);
   if (me.formerPartners?.includes(p.id))
     return p.gender === "f" ? "Бывшая партнёрша" : "Бывший партнёр";
+  if (me.studyContacts?.mentor === p.id) return "Наставник";
+  if (me.studyContacts?.class === p.id)
+    return p.gender === "f" ? "Одноклассница" : "Одноклассник";
+  if ([me.studyContacts?.campus, me.studyContacts?.evening].includes(p.id))
+    return p.gender === "f" ? "Подруга по учёбе" : "Друг по учёбе";
   if (me.friends?.includes(p.id)) return p.gender === "f" ? "Подруга" : "Друг";
   if (p.parents.some((id) => me.parents.includes(id)))
     return p.gender === "f" ? "Сестра" : "Брат";
@@ -264,7 +282,7 @@ export function annualBudget(s, closingChildhood = false, settling = false) {
           {
             family: 0.11,
             rent: (s.policy === "housing" ? 0.32 : 0.5) * rentFactor(s.city),
-            owned: 0.22,
+            owned: s.homeDetails?.upkeep ?? 0.22,
             street: 0.12,
           }[s.housing],
       )
@@ -279,7 +297,11 @@ export function annualBudget(s, closingChildhood = false, settling = false) {
 
   const support = aidPayment(s, s.year + (settling ? 0 : 1)),
     dividend = ownerDividend(s.company);
-  const income = pay + familyPay + support + dividend;
+  const { rentalIncome, propertyCosts } = rentalAccounts(
+    s,
+    s.year + (settling ? 0 : 1),
+  );
+  const income = pay + familyPay + support + dividend + rentalIncome;
   const mate = a >= 18 && sharesHome(me) ? partnerOf(s) : null;
   const shared = projectSharedWallet(
     s,
@@ -288,7 +310,8 @@ export function annualBudget(s, closingChildhood = false, settling = false) {
     partnerIncome,
     housing + dependantsCost,
   );
-  const fixed = (shared ? 0 : housing) + Math.round(familyExpenses * 0.7);
+  const fixed =
+    propertyCosts + (shared ? 0 : housing) + Math.round(familyExpenses * 0.7);
   const variable =
     daily -
     (shared ? dependantsCost : 0) +
@@ -323,6 +346,8 @@ export function annualBudget(s, closingChildhood = false, settling = false) {
     shared,
     sharedChange,
     support,
+    rentalIncome,
+    propertyCosts,
     dividend,
     income,
     ...allocation,
@@ -395,6 +420,11 @@ function qualifies(s, e) {
   const a = age(s),
     r = e.require ?? {},
     me = player(s);
+  if (
+    ["bio-wrong-bell", "bio-fieldtrip", "bio-tooth"].includes(e.id) &&
+    (a < 6 || ["home", "trade", "independent"].includes(me.education?.track))
+  )
+    return false;
   if (managesFirm(s) && ["platform-job", "child-invite"].includes(e.id))
     return false;
   if (a < e.min || a > e.max || (e.eras && !e.eras.includes(s.era)))
@@ -572,13 +602,18 @@ export function decide(s, i) {
   const e = currentStory(s),
     option = e.options[i];
   if (!option) return false;
+  const pet = option.delta?.flag;
+  const moment =
+    ["pet_dog", "pet_cat"].includes(pet) && !s.flags.includes(pet)
+      ? pet.slice(4)
+      : undefined;
   adjust(s, option.delta ?? {});
   s.outcome = {
     label: option.label,
     text: option.result,
     delta: option.delta ?? {},
   };
-  addLog(s, e.title, option.label + ". " + option.result, "choice");
+  addLog(s, e.title, option.label + ". " + option.result, "choice", moment);
   return true;
 }
 function worldTick(s) {
@@ -698,6 +733,7 @@ function familyYear(s) {
         "Прощание",
         `${p.name} (${relationship(s, p).toLowerCase()}) уходит из жизни. ${ageText(years)}.`,
         "family",
+        "farewell",
       );
       s.joy = clamp(s.joy - 5);
       continue;
@@ -736,12 +772,25 @@ function yearTick(s) {
   const openingCash = s.cash,
     openingDebt = s.debt,
     oldCompany = s.company;
+  habitsYear(s, addLog);
   runFirmYear(s, b, random, addLog);
   const recovered = oldCompany.closed === s.year ? oldCompany.recovery : 0;
   const accounts = annualBudget(s, a === 18 && !s.adulthood, true);
   s.cash += accounts.net - accounts.payment;
   s.debt += accounts.interest - accounts.payment;
   settleSharedWallet(s, accounts.shared);
+  if (accounts.rentalIncome)
+    addLog(
+      s,
+      "Доход от сдачи жилья",
+      "Получено " +
+        accounts.rentalIncome +
+        " $. Содержание недвижимости — " +
+        accounts.propertyCosts +
+        " $.",
+      "money",
+    );
+  rentalYear(s, addLog);
   if (accounts.support) {
     s.adulthood.funds -= accounts.support;
     s.adulthood.paid += accounts.support;
@@ -815,6 +864,8 @@ function yearTick(s) {
       s,
       "Конец главы",
       `${player(s).name} проживает свою последнюю весну. Возраст — ${ageText(a)}.`,
+      "life",
+      "death",
     );
   }
 }
@@ -1156,12 +1207,12 @@ function actionsCatalog(s, careerSwitch = false) {
     : professionsInYear(s.year)) {
     const offer = vacancy(s, job),
       id = actionForJob(job);
-    const odds = Math.round(100 * hireChance(s, job));
+    const odds = Math.round(100 * hireChance(s, job, offer));
     const item = action(
       id,
       "work",
       "brief",
-      job.titles[0],
+      offer.title,
       offer.employer + " · шанс найма " + odds + "%",
       jobRequirement(s, job, offer),
       () => {
@@ -1169,7 +1220,7 @@ function actionsCatalog(s, careerSwitch = false) {
       },
     );
     item.vacancy = offer;
-    item.qualification = qualifications(s, job);
+    item.qualification = qualifications(s, job, offer);
     list.push(item);
   }
   list.push(
@@ -1337,9 +1388,7 @@ function actionsCatalog(s, careerSwitch = false) {
         can(s.housing !== "owned", "Дом уже ваш") ||
         can(s.cash >= b * 3, "Накопите три базовых годовых дохода"),
       () => {
-        s.homeValue = b * 3;
-        s.cash -= s.homeValue;
-        s.housing = "owned";
+        if (!buyHome(s, b * 3)) return false;
         return "Теперь у семьи есть собственный дом.";
       },
     ),
@@ -1351,8 +1400,10 @@ function actionsCatalog(s, careerSwitch = false) {
       "Высвободить стоимость жилья и перейти на аренду.",
       minAge(18) || can(s.housing === "owned", "Нужен собственный дом"),
       () => {
-        s.cash += s.homeValue;
-        s.homeValue = 0;
+        const value = occupiedValue(s);
+        s.cash += value;
+        s.homeValue -= value;
+        s.homeDetails = null;
         s.housing = "rent";
         return "Дом продан. Вы переезжаете в съёмное жильё.";
       },
@@ -1428,6 +1479,9 @@ export function act(s, id, target) {
     (a) => a.id === id,
   );
   if (!action || action.reason) return false;
+  const formerHome = s.housing,
+    formerUnion = player(s).union,
+    formerJob = s.contract;
   let description;
   if (id === "move") {
     const code = typeof target === "string" ? target : target?.country,
@@ -1436,10 +1490,7 @@ export function act(s, id, target) {
       return false;
     let quote;
     if (typeof target === "string") {
-      if (
-        code === s.country ||
-        s.cash + s.homeValue < Math.round(baseIncome(s) * 0.5)
-      )
+      if (code === s.country || s.cash < Math.round(baseIncome(s) * 0.5))
         return false;
       const city = drawCity(code, () => random(s));
       quote = {
@@ -1451,8 +1502,29 @@ export function act(s, id, target) {
     } else quote = moveQuote(s, baseIncome(s), target);
     if (!quote || !quote.canPay || quote.same) return false;
     const origin = [s.city?.name, countryOf(s).name].filter(Boolean).join(", ");
-    s.cash += s.homeValue - quote.cost;
-    s.homeValue = 0;
+    keepHomeOnMove(s, addLog);
+    if (s.company.level && quote.abroad) {
+      const c = s.company;
+      c.hq ??= s.country;
+      if (c.hq === s.country) {
+        c.hqCity ??= s.city?.name;
+        c.hqCityId ??= s.city?.id;
+        c.localBase ??= baseIncome(s);
+        c.homeMarket = s.market;
+        c.homeMarketUntil = s.marketUntil;
+      }
+      addLog(
+        s,
+        "Компания после переезда",
+        "«" +
+          c.name +
+          "» продолжает работу. Главный офис — " +
+          (c.hqCity ?? c.hq) +
+          ". Отчёты и выплаты доступны в кошельке.",
+        "career",
+      );
+    }
+    s.cash -= quote.cost;
     s.housing = "rent";
     s.country = code;
     s.city = quote.city;
@@ -1486,6 +1558,13 @@ export function act(s, id, target) {
     if (description === false) return false;
   }
   if (s.career !== "none") stopAid(s, addLog);
+  let moment;
+  if ((formerHome !== s.housing && s.housing !== "street") || id === "move")
+    moment = "moving";
+  if (formerUnion !== "married" && player(s).union === "married")
+    moment = "wedding";
+  if (id === "child") moment = "child";
+  if (action.vacancy && s.contract !== formerJob) moment = "work";
   s.actionsLeft--;
   s.used.push(id);
   s.lastAction = description;
@@ -1498,6 +1577,7 @@ export function act(s, id, target) {
       : action.title,
     description,
     ["assets", "work"].includes(action.group) ? "career" : "life",
+    moment,
   );
   return true;
 }

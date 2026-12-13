@@ -38,6 +38,6 @@ export function moveQuote(s, base, target) {
     abroad,
     same,
     cost,
-    canPay: s.cash + s.homeValue >= cost,
+    canPay: s.cash >= cost,
   };
 }

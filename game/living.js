@@ -1,3 +1,4 @@
+import { NEW_PURCHASES, luxuryAccess, purchaseAftermath } from "./pastimes.js";
 export const LIFESTYLES = {
   thrifty: { name: "Экономно", rate: 0.72 },
   regular: { name: "Умеренно", rate: 1 },
@@ -32,6 +33,87 @@ export const CATEGORIES = {
 };
 export const LEVELS = ["Без трат", "Базовый", "Расширенный"];
 export const PURCHASES = {
+  ...NEW_PURCHASES,
+  computer: {
+    name: "Купить компьютер",
+    object: "Домашний компьютер",
+    since: 1981,
+    rate: 0.2,
+    gains: { edu: 4 },
+    uses: [
+      [
+        "Освоить новую программу",
+        { edu: 4 },
+        "Герой разобрался в программе и закончил первый самостоятельный проект.",
+      ],
+      [
+        "Собрать семейный архив",
+        { joy: 3, edu: 1 },
+        "На компьютере появились подписанные фотографии и семейные истории.",
+      ],
+    ],
+  },
+  fridge: {
+    name: "Купить холодильник",
+    object: "Холодильник",
+    rate: 0.13,
+    gains: { joy: 2 },
+    uses: [
+      [
+        "Приготовить еду на неделю",
+        { health: 3 },
+        "Полки заполнены готовыми блюдами. На этой неделе стало проще питаться регулярно.",
+      ],
+      [
+        "Устроить домашний ужин",
+        { joy: 4 },
+        "В холодильнике хватило места и для любимого блюда, и для десерта.",
+      ],
+    ],
+  },
+  bicycle: {
+    name: "Купить велосипед",
+    object: "Велосипед",
+    rate: 0.085,
+    gains: { joy: 2 },
+    uses: [
+      [
+        "Освоить длинный маршрут",
+        { health: 4 },
+        "Первые километры дались тяжело, а на обратном пути уже хватило сил на подъём.",
+      ],
+      [
+        "Поехать на встречу велосипедистов",
+        { joy: 3, rep: 1 },
+        "После общей прогулки у героя появились знакомые маршруты и лица.",
+      ],
+    ],
+  },
+  camera: {
+    name: "Купить фотоаппарат",
+    object: "Фотоаппарат",
+    rate: 0.11,
+    gains: { edu: 2 },
+    uses: [
+      [
+        "Снять свой район",
+        { edu: 3, joy: 1 },
+        "Герой собрал серию кадров о том, как меняется место, в котором живёт.",
+      ],
+      [
+        "Устроить выставку снимков",
+        { rep: 3 },
+        "Соседи узнали на фотографиях знакомые улицы и остались поговорить после показа.",
+      ],
+    ],
+  },
+  museum: { name: "Посетить музей", rate: 0.008, gains: { edu: 3, joy: 2 } },
+  music: { name: "Взять урок музыки", rate: 0.025, gains: { edu: 4, joy: 2 } },
+  journey: {
+    name: "Отправиться в путешествие по стране",
+    rate: 0.16,
+    gains: { edu: 5, joy: 7 },
+  },
   checkup: { name: "Пройти обследование", rate: 0.045, gains: { health: 7 } },
   course: {
     name: "Пройти курс с преподавателем",
@@ -84,8 +166,33 @@ export function purchaseQuote(s, id, base) {
   const item = PURCHASES[id];
   if (!Object.hasOwn(PURCHASES, id)) return null;
   const cost = Math.max(1, Math.round(base * item.rate));
-  const gains = Object.fromEntries(
-    Object.entries(item.gains).map(([k, v]) => [
+  const gains = purchaseGains(s, item.gains);
+  const bought = s.purchases?.some(
+    (p) => p.id === id && p.owner === s.active && p.year === s.year,
+  );
+  const lockedTier = item.group === "prestige" && !luxuryAccess(s, base);
+  let reason = "";
+  if (!canEditSpending(s)) reason = "Нужен самостоятельный бюджет с 18 лет";
+  else if (lockedTier)
+    reason =
+      "Нужны два прибыльных года подряд и личный капитал от " +
+      Math.round(base * 8) +
+      " $";
+  else if (item.since > s.year) reason = "В продаже с " + item.since + " года";
+  else if (item.object && s.belongings?.[id]) reason = "Уже есть в хозяйстве";
+  else if (bought) reason = "Уже куплено в этом году";
+  else if (
+    !item.object &&
+    !item.story &&
+    !Object.values(gains).some((v) => v > 0)
+  )
+    reason = "Характеристики уже на максимуме";
+  else if (s.cash < cost) reason = "Недостаточно личных средств";
+  return { name: item.name, cost, gains, reason, lockedTier };
+}
+function purchaseGains(s, effects) {
+  return Object.fromEntries(
+    Object.entries(effects).map(([k, v]) => [
       k,
       Math.round(
         Math.max(
@@ -100,26 +207,42 @@ export function purchaseQuote(s, id, base) {
       ) / 10,
     ]),
   );
-  const bought = s.purchases?.some(
-    (p) => p.id === id && p.owner === s.active && p.year === s.year,
-  );
+}
+
+function applyPurchaseGains(s, gains) {
+  for (const [key, gain] of Object.entries(gains))
+    s[key] = Math.min(100, Math.round((s[key] + gain) * 10) / 10);
+}
+export function useQuote(s, id, index) {
+  const item = Object.hasOwn(PURCHASES, id) && PURCHASES[id];
+  const use = item?.uses?.[index],
+    owned = s.belongings?.[id];
+  if (!use || !owned) return null;
+  const gains = purchaseGains(s, use[1]);
   const reason = !canEditSpending(s)
     ? "Нужен самостоятельный бюджет"
-    : bought
-      ? "Уже куплено в этом году"
-      : !Object.values(gains).some((v) => v > 0)
-        ? "Характеристики уже на максимуме"
-        : s.cash < cost
-          ? "Недостаточно личных средств"
-          : "";
-  return { name: item.name, cost, gains, reason };
+    : owned.usedYear === s.year
+      ? "Уже использовано в этом году"
+      : "";
+  return { label: use[0], text: use[2], gains, reason };
+}
+export function usePurchase(s, id, index, log) {
+  const q = useQuote(s, id, index);
+  if (!q || q.reason) return false;
+  s.belongings[id].usedYear = s.year;
+  applyPurchaseGains(s, q.gains);
+  log(s, q.label, q.text, "life");
+  return true;
 }
 export function buyPurchase(s, id, base, log) {
   const q = purchaseQuote(s, id, base);
   if (!q || q.reason) return false;
   s.cash -= q.cost;
-  for (const [key, gain] of Object.entries(q.gains))
-    s[key] = Math.min(100, Math.round((s[key] + gain) * 10) / 10);
+  purchaseAftermath(s, PURCHASES[id], base);
+  applyPurchaseGains(s, q.gains);
+  if (PURCHASES[id].object) {
+    (s.belongings ??= {})[id] = { acquired: s.year, usedYear: null };
+  }
   (s.purchases ??= []).push({
     id,
     owner: s.active,
@@ -138,6 +261,8 @@ export function buyPurchase(s, id, base, log) {
         .join(", ") +
       ".",
     "budget",
+    PURCHASES[id].scene ??
+      (id === "checkup" ? "checkup" : id === "course" ? "study" : undefined),
   );
   return true;
 }
@@ -243,15 +368,17 @@ export function yearlyWellbeing(s, age, base, expenses) {
     health: -ageWear(age),
     joy: -2,
     edu:
-      age < 16
-        ? s.policy === "schools"
-          ? 2
-          : 1
-        : (s.used.some(
-            (k) => k === "study" || k === "master" || k.startsWith("train:"),
-          )
-            ? 0
-            : -1) - (s.edu > 85 ? 1 : 0),
+      s.people[s.active].education?.track === "home"
+        ? 0
+        : age < 16
+          ? s.policy === "schools"
+            ? 2
+            : 1
+          : (s.used.some(
+              (k) => k === "study" || k === "master" || k.startsWith("train:"),
+            )
+              ? 0
+              : -1) - (s.edu > 85 ? 1 : 0),
     rep:
       age >= 16 && !s.used.some((k) => k === "community" || k === "master")
         ? -1
@@ -358,7 +485,8 @@ export function decideIndependence(s, choice, base, rng, log) {
   const accepted = choice === "help" && rng(s) < terms.chance;
   a.pending = false;
   a.choice = accepted ? "help" : choice === "help" ? "refused" : "own";
-  if (!["owned", "rent"].includes(s.housing)) s.housing = "rent";
+  const moved = !["owned", "rent"].includes(s.housing);
+  if (moved) s.housing = "rent";
   if (accepted) {
     a.annual = terms.annual;
     a.until = s.year + 3;
@@ -368,7 +496,13 @@ export function decideIndependence(s, choice, base, rng, log) {
     : choice === "help"
       ? "Родители отказали. Расходы отдельного дома теперь на вас."
       : "Вы ведёте свой бюджет и сами оплачиваете жильё.";
-  log(s, "Начало самостоятельной жизни", note, "family");
+  log(
+    s,
+    "Начало самостоятельной жизни",
+    note,
+    "family",
+    moved ? "moving" : undefined,
+  );
   return true;
 }
 export function aidPayment(s, year) {

@@ -1,8 +1,16 @@
+import { routine, routineCast, PLACE_LABELS } from "./life-settings.js";
+import { personalEvent, resolvePersonal } from "./pastimes.js";
+import { resolveFamilyChoice } from "./close-circle.js";
+import { resolveSearch } from "./shopping.js";
+import { passMonths } from "./calendar.js";
+import { enroll, educationYear, standardOfLiving } from "./education.js";
+import { placeKind } from "./relocation.js";
 import { offerYear } from "./year-events.js";
 import {
   managesFirm,
   migrateFirm,
   resolveBusiness,
+  automaticFirmChoice,
   firmInCity,
 } from "./business.js";
 import {
@@ -42,11 +50,7 @@ import {
   presentCrossroad,
   resolveCrossroad,
 } from "./crossroads.js";
-import {
-  milestoneFor,
-  turningPoint,
-  passiveMoments,
-} from "./turning-points.js";
+import { milestoneFor, turningPoint } from "./turning-points.js";
 import {
   newGame,
   advance,
@@ -56,7 +60,6 @@ import {
   random,
   player,
   age,
-  circle,
   relationship,
   statistics,
   baseIncome,
@@ -146,11 +149,7 @@ export function yearsDuration(s) {
 }
 export function sceneModel(s) {
   const me = player(s);
-  const near = circle(s).sort(
-    (a, b) =>
-      Number(b.parents.includes(s.active)) -
-        Number(a.parents.includes(s.active)) || b.bond - a.bond,
-  );
+  const place = routine(s);
   return {
     seed: me.seed,
     gender: me.gender,
@@ -158,6 +157,13 @@ export function sceneModel(s) {
     era: s.era,
     country: s.country,
     terrain: s.city?.terrain ?? "plains",
+    settlement: placeKind(s.city),
+    standard: standardOfLiving(s),
+    education: me.education?.track ?? null,
+    setting: currentJob(s) ? "office" : (me.education?.track ?? null),
+    dead: s.dead,
+    cues: s.sceneCues ?? [],
+    lifeId: s.lifeId,
     localFirm: firmInCity(s.company, s)
       ? {
           sector: s.company.sector,
@@ -173,16 +179,13 @@ export function sceneModel(s) {
         ? "cat"
         : null,
     moment: s.visualMoment ?? "",
-    companions: near.slice(0, 5).map((p) => ({
-      seed: p.seed,
-      age: age(s, p),
-      gender: p.gender,
-      role: relationship(s, p),
-    })),
+    place,
+    placeLabel: PLACE_LABELS[place],
+    companions: routineCast(s, place),
   };
 }
 function shot(s, label = "") {
-  const model = sceneModel(s);
+  const { cues, ...model } = sceneModel(s);
   return {
     year: s.year,
     age: age(s),
@@ -243,6 +246,7 @@ function newPeer(s, born, stamp) {
     "country",
   ]);
   p.instant = stamp;
+  p.livingStandard = standardOfLiving(p);
   delete p.world;
   p.log[0].text =
     currentCity(p) + ", " + placeName(p.country) + ". " + p.origin + ".";
@@ -257,7 +261,21 @@ function stepPeer(p, s) {
     0,
   );
   const a = age(p);
-  if (a >= 6 && a < 18) act(p, "study");
+  const turn = milestoneFor(p, a);
+  if (["school", "education", "university"].includes(turn)) {
+    p.turn = turn;
+    const options = turningPoint(p).choices;
+    const index = (player(p).seed + a) % options.length;
+    const detail = enroll(p, options[index][1]);
+    addLog(p, options[index][0], detail, "choice");
+    p.turn = null;
+  }
+  if (
+    a >= 6 &&
+    a < 18 &&
+    !["home", "trade"].includes(player(p).education?.track)
+  )
+    act(p, "study");
   if (a === 6) act(p, "friend");
   if (a >= 16 && p.career === "none") {
     const target = {
@@ -282,7 +300,8 @@ function stepPeer(p, s) {
     p.cash >= baseIncome(p) * 1.2
   )
     act(p, "found", { name: "Дом " + player(p).surname, sector: "service" });
-  if (p.company.opportunity) resolveBusiness(p, "yes", random, addLog);
+  if (p.company.opportunity)
+    resolveBusiness(p, automaticFirmChoice(p), random, addLog);
   if (p.career === "politics") {
     act(p, "community");
     act(p, "election");
@@ -292,6 +311,8 @@ function stepPeer(p, s) {
   if (!p.outcome && a % 5 === 0)
     decide(p, Math.floor(random(p) * currentStory(p).options.length));
   advance(p, 1, (a + 1) % 5 === 0);
+  if (!p.dead) educationYear(p, addLog);
+  p.livingStandard = standardOfLiving(p);
   delete p.world;
 }
 function generationData(s, stamp) {
@@ -309,6 +330,9 @@ function generationData(s, stamp) {
   s.album = [];
   s.stars = [];
   s.quietSeen = [];
+  s.monthlySeen = {};
+  s.sceneCues = [];
+  s.sceneSerial = 0;
   s.turn = null;
   s.crossroad = null;
   s.recentCrossroads = [];
@@ -461,13 +485,13 @@ export function acceptOffer(s, yes) {
   if (yes) {
     startJob(s, job);
     stopAid(s, addLog);
-    s.visualMoment = "work";
   }
   addLog(
     s,
     yes ? "Новая работа" : "Вакансия отклонена",
     job.title + " · " + job.employer + ".",
     "career",
+    yes ? "work" : undefined,
   );
   s.offer = null;
   if (s.gate === "job") s.gate = null;
@@ -484,9 +508,18 @@ export function chooseTurn(s, index) {
     option = turn?.choices[index];
   if (s.dead || s.gate !== "turn" || !option) return false;
   const [label, effect] = option;
-  const actionId =
-    { college: "study", mentor: "community", retire: "quit" }[effect] ?? effect;
-  if (!["solo", "later", "archive"].includes(effect)) {
+  const actionId = { mentor: "community", retire: "quit" }[effect] ?? effect;
+  let detail = label + ".",
+    moment;
+  if (effect.startsWith("learn:")) {
+    detail = label + ". " + enroll(s, effect);
+    const track = player(s).education.track;
+    moment = ["work", "home", "trade"].includes(track)
+      ? "work"
+      : track === "evening" || track === "mixed"
+        ? "study"
+        : "school";
+  } else if (!["solo", "later", "archive"].includes(effect)) {
     // Story opportunities are independent of the two discretionary activities.
     const budget = s.actionsLeft,
       used = [...s.used];
@@ -499,10 +532,6 @@ export function chooseTurn(s, index) {
       s.joy = cap(s.joy + 2);
     }
   }
-  if (effect === "college") {
-    s.edu = cap(s.edu + 9);
-    s.flags.push("higher_studies");
-  }
   if (effect === "solo") s.joy = cap(s.joy + 4);
   if (effect === "later" && !s.flags.includes("family_later"))
     s.flags.push("family_later");
@@ -511,20 +540,15 @@ export function chooseTurn(s, index) {
   if (effect === "mentor") s.flags.push("master_school");
   s.gate = null;
   s.turn = null;
-  addLog(s, turn.title, label + ".", "choice");
+  addLog(s, turn.title, detail, "choice", moment);
+  if (turn.fact) s.log[0].fact = turn.fact;
   dreamCheck(s);
   return true;
 }
 export function takeAction(s, id, target) {
   const country = s.country;
   if (!act(s, id, target)) return false;
-  if (id === "move") {
-    if (country !== s.country) s.visited.push(s.country);
-    s.visualMoment = "moving";
-  }
-  if (id === "marry" && player(s).union === "married")
-    s.visualMoment = "wedding";
-  if (id === "child") s.visualMoment = "child";
+  if (id === "move" && country !== s.country) s.visited.push(s.country);
   if (
     [
       "child",
@@ -543,6 +567,14 @@ export function takeAction(s, id, target) {
   for (const p of Object.values(s.people))
     if (p.born === s.year && !p.birthCity) restoreBirthplace(s, p);
   dreamCheck(s);
+  return true;
+}
+export function finishPurchaseSearch(s, kind, id, key, name) {
+  if (!resolveSearch(s, kind, id, key, name, addLog)) return false;
+  if (key !== "cancel") {
+    s.album.push(shot(s, s.log[0].title));
+    dreamCheck(s);
+  }
   return true;
 }
 export function moneyAction(s, id, target) {
@@ -668,31 +700,32 @@ function annualDetails(s) {
     }
   }
 
-  if (a === 6) {
-    s.visualMoment = "school";
-    addLog(
-      s,
-      "Первый школьный день",
-      "Незнакомый класс, новая тетрадь и место рядом с окном.",
-    );
-  }
+  educationYear(s, addLog);
   if (
     a >= 8 &&
     a <= 17 &&
+    !["home", "trade", "independent"].includes(player(s).education?.track) &&
     Number.isFinite(social.school) &&
     random(s) < Math.min(1, social.school / 100)
   )
     s.edu = cap(s.edu + 1);
   if (a === 18) {
-    s.visualMoment = "graduation";
-    addLog(s, "Совершеннолетие", "Теперь доступны работа, семья и своё дело.");
+    const graduated = ["upper", "evening"].includes(player(s).education?.track);
+    addLog(
+      s,
+      "Совершеннолетие",
+      "Теперь доступны работа, семья и своё дело.",
+      "life",
+      graduated ? "graduation" : undefined,
+    );
   }
   if (a === 65) {
-    s.visualMoment = "retirement";
     addLog(
       s,
       "Время пенсии",
       "Можно продолжить работу или оставить профессию.",
+      "life",
+      "retirement",
     );
   }
   const risk =
@@ -705,7 +738,6 @@ function annualDetails(s) {
         ? 0.075
         : 0.028;
   if (!s.gentle && random(s) < risk) {
-    s.visualMoment = "illness";
     s.health = cap(s.health - 5);
     let cost = a >= 18 ? Math.round(b * 0.14) : 0;
     if (s.insured || s.contract?.benefit === "health")
@@ -723,6 +755,7 @@ function annualDetails(s) {
         ? "Лечение обошлось семье в " + cost.toLocaleString("ru") + " $."
         : "Близкие помогают пережить болезнь.",
       "health",
+      "illness",
     );
   }
 }
@@ -747,7 +780,12 @@ export function resumeDecisions(s) {
     (s.gate === "job" && !s.offer)
   )
     s.gate = null;
+  if (s.gate === "personal" && !personalEvent(s)) s.gate = null;
   if (s.dead || s.gate) return;
+  if (personalEvent(s)) {
+    s.gate = "personal";
+    return;
+  }
   while (s.queuedGates?.length) {
     const g = s.queuedGates.shift();
     if (
@@ -760,9 +798,9 @@ export function resumeDecisions(s) {
     break;
   }
 }
-function finishYearChoice(s, text) {
+function finishYearChoice(s, text, moment) {
   s.yearEvent.resolved = true;
-  addLog(s, s.yearEvent.title, text, "choice");
+  addLog(s, s.yearEvent.title, text, "choice", moment);
 }
 export function chooseYearEvent(s, index, target) {
   const event = s.yearEvent,
@@ -777,6 +815,14 @@ export function chooseYearEvent(s, index, target) {
   )
     return false;
   const id = option.effect;
+  if (id.startsWith("kin:"))
+    return resolveFamilyChoice(s, event, Number(id.slice(4)));
+  if (id === "backToSchool") {
+    if (player(s).education?.track !== "home" || age(s) >= 16) return false;
+    const result = enroll(s, "learn:mixed");
+    finishYearChoice(s, result, "school");
+    return true;
+  }
   if (id === "plan") {
     const changes = applySpendingPlan(s, target);
     if (!changes) return false;
@@ -806,9 +852,11 @@ export function chooseYearEvent(s, index, target) {
   else event.resolved = true;
   return true;
 }
-export function nextYear(s) {
+export function nextYear(s, realtime = false) {
   resumeDecisions(s);
   if (s.dead || s.gate) return false;
+  if (!realtime) passMonths(s, s.clock.fraction, 1);
+  s.clock.fraction = 11 / 12;
   if (s.yearEvent && !s.yearEvent.resolved)
     finishYearChoice(s, "Год прошёл своим чередом.");
   s.yearEvent = null;
@@ -817,8 +865,9 @@ export function nextYear(s) {
     ask = next >= s.nextDecision,
     turn = milestoneFor(s, next),
     country = s.country;
-  advance(s, 1, ask && !turn && next !== 13);
   s.visualMoment = "";
+  s.clock.fraction = 0;
+  advance(s, 1, ask && !turn && next !== 13);
   for (const peer of s.peers) stepPeer(peer, s);
   if (!s.dead) {
     annualDetails(s);
@@ -833,28 +882,16 @@ export function nextYear(s) {
     if (s.offer) queue.push("job");
     if (s.promotionOffer) queue.push("promotion");
     if (s.company.opportunity) queue.push("company");
-    if (ask && !queue.length) {
+    if (ask && !queue.some((g) => g !== "company")) {
       s.crossroad = age(s) >= 18 && random(s) < 0.56 ? makeCrossroad(s) : null;
-      queue.push(s.crossroad ? "crossroad" : "choice");
+      queue.unshift(s.crossroad ? "crossroad" : "choice");
     }
     s.queuedGates = queue;
     resumeDecisions(s);
     if (ask) s.nextDecision = next + 4 + Math.floor(random(s) * 4);
-    if (next <= 3 || next % 3 === 0) {
-      s.quietSeen ??= [];
-      const eligible = passiveMoments.filter(
-        ([[lo, hi], title]) =>
-          next >= lo && next <= hi && !s.quietSeen.includes(title),
-      );
-      if (eligible.length) {
-        const [, title, text] = pick(s, eligible);
-        addLog(s, title, text);
-        s.quietSeen.push(title);
-      }
-    }
     dreamCheck(s);
   }
-  offerYear(s);
+  if (!realtime) offerYear(s);
   if (s.country !== country) locate(s);
   s.lastBudget.closingCash = s.cash;
   s.lastBudget.closingDebt = s.debt;
@@ -892,6 +929,19 @@ export function automaticChoice(s) {
   return done;
 }
 function oneAutomaticChoice(s) {
+  if (s.gate === "personal") {
+    const key = personalEvent(s)?.key;
+    const ids = {
+      members: "network",
+      regatta: "rest",
+      support: "support",
+      collectors: "trust",
+      retreat: "rest",
+      gala: "trust",
+      scholarship: "learn",
+    };
+    return resolvePersonal(s, ids[key], addLog, random);
+  }
   if (s.gate === "adulthood") {
     const ok = chooseIndependence(
       s,
@@ -902,7 +952,7 @@ function oneAutomaticChoice(s) {
     return ok;
   }
   if (s.gate === "promotion") return resolvePromotion(s, true, addLog);
-  if (s.gate === "company") return chooseBusiness(s, "no");
+  if (s.gate === "company") return chooseBusiness(s, automaticFirmChoice(s));
   if (s.gate === "direction")
     return setDirection(
       s,
@@ -934,10 +984,15 @@ export function elapse(s, ms, auto = false) {
   resumeDecisions(s);
   if (s.gate && auto) automaticChoice(s);
   if (s.gate) return 0;
-  s.clock.fraction += (ms * s.clock.speed) / yearsDuration(s);
+  let remaining = (ms * s.clock.speed) / yearsDuration(s);
   let crossed = 0;
-  while (s.clock.fraction >= 1 && !s.dead) {
-    s.clock.fraction -= 1;
+  while (remaining > 0 && !s.dead) {
+    const from = s.clock.fraction,
+      to = Math.min(1, from + remaining);
+    passMonths(s, from, to);
+    s.clock.fraction = to;
+    if (to < 1) break;
+    remaining -= 1 - from;
     if (auto && s.yearEvent && !s.yearEvent.resolved && !s.gate) {
       const options = s.yearEvent.choices.filter(
         (o) =>
@@ -955,7 +1010,7 @@ export function elapse(s, ms, auto = false) {
       const option = options[Math.floor(random(s) * options.length)];
       if (option) chooseYearEvent(s, s.yearEvent.choices.indexOf(option));
     }
-    nextYear(s);
+    nextYear(s, true);
     crossed++;
     if (s.gate && auto) automaticChoice(s);
     if (s.gate || s.dead) {
@@ -973,8 +1028,7 @@ export function heirsFor(s) {
 export function growFamily(s) {
   const result = welcomeChild(s);
   if (!result) return false;
-  addLog(s, "Пополнение в семье", result, "family");
-  s.visualMoment = "child";
+  addLog(s, "Пополнение в семье", result, "family", "child");
   s.album.push(shot(s, "Пополнение в семье"));
   dreamCheck(s);
   return true;

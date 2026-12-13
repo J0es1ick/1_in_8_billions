@@ -1,3 +1,9 @@
+import {
+  leaderProfile,
+  leaderSituation,
+  leaderProposal,
+  applyStrategy,
+} from "./leadership.js";
 import { OPERATING_PROJECTS, SECTOR_STORIES } from "./business-events.js";
 export const SECTORS = {
   service: {
@@ -181,13 +187,36 @@ export function expandFirm(c) {
 export function operatingFactors(s) {
   const c = s.company,
     sector = SECTORS[c.sector];
-  const ability = 0.52 * c.skill + 0.48 * businessSkills(s, sector);
-  const demand = s.market === "slump" ? 0.77 : s.market === "boom" ? 1.2 : 1;
+  const leader = leaderProfile(s);
+  const ability = Math.max(
+    0,
+    Math.min(
+      1,
+      0.52 * c.skill + 0.48 * businessSkills(s, sector) + leader.delta,
+    ),
+  );
+  let market = s.market;
+  if (c.hq && c.hq !== s.country) {
+    // Foreign operations follow the market at headquarters.
+    const cycle =
+      (Math.floor(s.year / 3) +
+        [...c.hq].reduce((n, ch) => n + ch.charCodeAt(0), 0)) %
+      7;
+    market =
+      s.year < (c.homeMarketUntil ?? 0)
+        ? c.homeMarket
+        : cycle === 0
+          ? "slump"
+          : cycle >= 5
+            ? "boom"
+            : "steady";
+  }
+  const demand = market === "slump" ? 0.77 : market === "boom" ? 1.2 : 1;
   const quality = Math.min(
     1.55,
     0.77 + ability * 0.52 + (c.research ?? 0) * 0.075 + s.rep * 0.001,
   );
-  return { demand, quality, ability, sector };
+  return { demand, quality, ability, sector, leader };
 }
 export const BUSINESS_EVENTS = {
   expand: {
@@ -223,18 +252,22 @@ export function businessProposal(s) {
   const c = s.company,
     e = c.opportunity;
   if (!e) return null;
+  if (e.type === "leader") return leaderProposal(s, e);
   const local = SECTOR_STORIES[c.sector]?.[e.story ?? 0];
   const story = e.type === "sector" ? local : BUSINESS_EVENTS[e.type];
   if (!story) return null;
   const base = c.localBase ?? e.base ?? Math.max(1, c.capital ?? 1000);
-  const chance = Math.round((0.35 + 0.5 * operatingFactors(s).ability) * 100);
+  const { ability, leader } = operatingFactors(s);
+  const chance = Math.round((0.35 + 0.5 * ability) * 100);
   const primary = {
     expand: {
       id: "yes",
       label: story.yes,
       cost: e.price,
       effect:
-        "Оплата увеличит парк оборудования. Продажи и прибыль будут зависеть от будущих заказов.",
+        "В первый год команда сможет задействовать около " +
+        Math.round(100 * (0.83 + 0.17 * ability)) +
+        "% обновлённых мощностей при нынешней подготовке руководителя. Продажи зависят от заказов.",
     },
     product: {
       id: "yes",
@@ -289,7 +322,57 @@ export function businessProposal(s) {
     cost: 0,
     effect: "Компания продолжит работу на прежних условиях.",
   });
-  return { title: story.title, detail: story.detail, options };
+  return {
+    title: story.title,
+    detail: story.detail,
+    options,
+    leader: leader.summary,
+  };
+}
+export function automaticFirmChoice(s) {
+  const c = s.company,
+    event = c.opportunity,
+    proposal = businessProposal(s);
+  if (!proposal) return "no";
+  const p = leaderProfile(s),
+    dirs = s.directions ?? [],
+    reserve = Math.max(1, (c.localBase ?? event.base ?? 1) * 0.12);
+  const candidates = proposal.options.filter(
+    (o) => o.cost === 0 || c.funds - o.cost >= reserve,
+  );
+  let preferences;
+  if (event.type === "turnaround")
+    preferences = c.losses >= 2 ? ["yes", "efficiency"] : ["efficiency", "no"];
+  else if (p.struggling || p.load >= 2)
+    preferences = ["audit", "delegate", "pause", "limit", "efficiency", "no"];
+  else if (event.type === "expand")
+    preferences =
+      p.delta >= 0.025 || dirs.includes("company")
+        ? ["yes", "partners", "limit"]
+        : ["partners", "limit"];
+  else if (event.type === "product")
+    preferences =
+      p.fit || p.experience >= 36 ? ["yes", "contract"] : ["contract", "yes"];
+  else if (
+    dirs.includes("kin") ||
+    dirs.includes("people") ||
+    s.dream === "family"
+  )
+    preferences = ["mentor", "train", "delegate", "partners"];
+  else if (p.fit || p.talent >= 64)
+    preferences = ["prototype", "efficiency", "mentor", "contract"];
+  else if (dirs.includes("company") || dirs.includes("independence"))
+    preferences = ["sprint", "contract", "partners", "delegate"];
+  else
+    preferences = [
+      "delegate",
+      "partners",
+      "mentor",
+      "contract",
+      "train",
+      "audit",
+    ];
+  return preferences.find((id) => candidates.some((o) => o.id === id)) ?? "no";
 }
 export function resolveBusiness(s, choice, rng, log) {
   const c = s.company,
@@ -297,12 +380,16 @@ export function resolveBusiness(s, choice, rng, log) {
   if (s.dead || !event || event.expires < s.year) return false;
   const proposal = businessProposal(s);
   if (!proposal) return false;
-  if (event.type === "sector" && choice === "yes")
+  if (["sector", "leader"].includes(event.type) && choice === "yes")
     choice = proposal.options[0].id;
   const option = proposal.options.find((o) => o.id === choice);
   if (!option || c.funds < option.cost) return false;
   let result = "Вы сохранили текущие мощности и средства.";
-  if (OPERATING_PROJECTS[choice]) {
+  if (event.type === "leader") {
+    result = applyStrategy(s, option, rng);
+    c.lastLead = event.story;
+    c.lastLeadYear = s.year;
+  } else if (OPERATING_PROJECTS[choice]) {
     c.funds -= option.cost;
     c.value = Math.max(0, c.value - option.cost);
     if (option.odds === 100 || rng(s) < option.odds / 100) {
@@ -330,6 +417,7 @@ export function resolveBusiness(s, choice, rng, log) {
     if (c.funds < event.price) return false;
     if (event.type === "expand") {
       if (!expandFirm(c)) return false;
+      c.commissioned = s.year;
       result =
         "Оборудование оплачено со счёта предприятия. Новые мощности будут доступны в следующем году.";
     }
@@ -355,8 +443,8 @@ export function resolveBusiness(s, choice, rng, log) {
     }
   }
   c.opportunity = null;
-  c.nextReview = s.year + 1;
-  if (event.type === "expand") c.nextExpansion = s.year + 2;
+  c.nextReview = s.year + (event.type === "turnaround" ? 2 : 3);
+  if (event.type === "expand") c.nextExpansion = s.year + 6;
   if (s.gate === "company") s.gate = null;
   c.lastDecision = event.type;
   if (event.type === "sector") {
@@ -376,25 +464,37 @@ export function runFirmYear(s, base, rng, log) {
   const c = s.company;
   if (!c.level) return;
   base = c.localBase ?? base;
-  const { demand, quality, sector } = operatingFactors(s);
+  const { demand, quality, sector, ability, leader } = operatingFactors(s);
+  const policy = c.policy && c.policy.until >= s.year ? c.policy.kind : null;
+  const rampUp = c.commissioned === s.year - 1 ? 0.83 + 0.17 * ability : 1;
   const project = c.project,
-    ownCapacity = c.equipment * 2.55;
+    ownCapacity = c.equipment * 2.55 * rampUp;
   const capacity = ownCapacity * (project?.kind === "partners" ? 1.3 : 1);
   const orders = Math.max(
     project?.kind === "contract" ? ownCapacity * 0.85 : 1,
     (c.orders ?? ownCapacity * 0.86) *
       demand *
+      (policy === "sprint" ? 1.08 : 1) *
       (0.53 + 0.55 * quality) *
       (1 + (rng(s) * 2 - 1) * sector.risk),
   );
   const sales = Math.min(capacity, orders);
+  const delays = Math.round(
+    sales *
+      Math.max(0, leader.pressure - 0.04) *
+      0.4 *
+      (["delegate", "audit"].includes(policy) ? 0.5 : 1),
+  );
   const revenue = Math.round(sales),
     costs = Math.round(
       ownCapacity * sector.margin * 0.5 +
         sales *
           sector.margin *
           0.5 *
-          (project?.kind === "efficiency" ? 0.85 : 1) +
+          (project?.kind === "efficiency" ? 0.85 : 1) *
+          (policy === "audit" ? 0.94 : 1) +
+        delays +
+        (policy === "delegate" ? base * 0.05 : 0) +
         Math.max(0, sales - ownCapacity) * 0.5 +
         (project?.stipend ?? 0) +
         base * 0.095,
@@ -454,10 +554,36 @@ export function runFirmYear(s, base, rng, log) {
     ownerDividend: ownerDividend(c),
     status: c.status,
     reason,
+    leader: leader.summary,
+    delays,
+    rampUp,
+    policy,
     orders: Math.round(orders),
     capacity: Math.round(capacity),
   };
   c.history.push(last);
+  // Established companies can reinvest retained earnings between strategic reviews.
+  if (
+    c.history.length >= 3 &&
+    profit > 0 &&
+    c.history.at(-2).profit > 0 &&
+    orders > ownCapacity * 1.1
+  ) {
+    const investment = Math.max(
+      0,
+      Math.floor(
+        Math.min(
+          profit * (0.44 + 0.38 * ability),
+          c.funds - base * 0.25,
+          c.equipment * 0.32,
+          (orders - ownCapacity) / 2.55,
+        ),
+      ),
+    );
+    c.funds -= investment;
+    c.equipment += investment;
+    last.reinvested = investment;
+  }
   if (project && s.year >= project.until) {
     if (project.kind === "train" && !insolvent)
       c.skill = Math.min(1, c.skill + 0.12);
@@ -509,7 +635,20 @@ export function runFirmYear(s, base, rng, log) {
       c.history.length >= 2 && profit > 0 && c.history.at(-2).profit > 0;
     const cost = expansionCost(c);
     let type, price, story;
-    if (
+    const urgent = leader.struggling || leader.load >= 2;
+    if (profit < 0 && c.losses >= 2 && c.lastDecision !== "turnaround") {
+      type = "turnaround";
+      price = 0;
+    } else if (
+      c.history.length >= 3 &&
+      c.lastDecision !== "leader" &&
+      s.year >= (c.lastLeadYear ?? -Infinity) + 4 &&
+      (urgent || c.lastDecision || (s.year + s.people[s.active].seed) % 2 === 0)
+    ) {
+      type = "leader";
+      story = leaderSituation(s);
+      price = 0;
+    } else if (
       twoGood &&
       orders > ownCapacity * 1.04 &&
       c.funds >= cost &&
@@ -517,9 +656,6 @@ export function runFirmYear(s, base, rng, log) {
     ) {
       type = "expand";
       price = cost;
-    } else if (profit < 0 && c.losses >= 2 && c.lastDecision !== "turnaround") {
-      type = "turnaround";
-      price = 0;
     } else if (
       !c.project &&
       c.history.length >= 3 &&
@@ -534,6 +670,7 @@ export function runFirmYear(s, base, rng, log) {
       c.history.length >= 2 &&
       orders < capacity &&
       c.funds >= base * 0.22 &&
+      c.lastDecision !== "product" &&
       (c.research ?? 0) < 5
     ) {
       type = "product";

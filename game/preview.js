@@ -74,13 +74,23 @@ export function previewChoice(s, kind, value) {
     const offer = vacancy(s, role);
     return {
       lines: [
-        "Результат появится сразу. Шанс получить должность — " +
-          Math.round(hireChance(s, role) * 100) +
+        offer.title +
+          " · " +
+          offer.employer +
+          ". " +
+          (offer.priorGrade
+            ? "Учтён опыт на должности «" +
+              role.titles[offer.priorGrade] +
+              "». Грейд вакансии зависит от местного спроса, навыков и перерыва в профессии. "
+            : "") +
+          "Результат появится сразу. Шанс получить должность — " +
+          Math.round(hireChance(s, role, offer) * 100) +
           "%. При успехе вы сразу начнёте работу. При отказе текущее занятие сохранится.",
       ],
       changes: [
         {
           label: "Оклад вакансии за год",
+          salaryCountry: s.country,
           value: gradeSalary(baseIncome(s), offer),
           money: true,
         },
@@ -145,6 +155,7 @@ export function previewChoice(s, kind, value) {
   } else if (kind === "turn") {
     if (!chooseTurn(next, value)) return { lines, changes };
     const effect = turningPoint(s).choices[value][1];
+    if (effect.startsWith("learn:")) lines.push(next.log[0].text);
     if (effect === "partner")
       lines.push(
         "Вы начнёте встречаться. После решения жить вместе можно будет делить расходы на жильё.",
@@ -184,7 +195,7 @@ export function previewChoice(s, kind, value) {
     if (value === "move")
       return {
         lines: [
-          "Вы сможете выбрать город и увидеть цену. Дом будет продан, семья перейдёт на аренду. При переезде за границу герой оставит наёмную или политическую должность. В собственности останется доля в бизнесе.",
+          "Вы сможете выбрать город и увидеть цену. Семья перейдёт на аренду. Прежний дом можно сохранить, сдать жильцам или продать отдельным решением. При переезде за границу герой оставит наёмную или политическую должность. В собственности останется доля в бизнесе.",
         ],
         changes: [],
       };

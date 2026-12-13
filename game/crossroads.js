@@ -266,6 +266,12 @@ export function resolveCrossroad(s, index) {
   const result = p.apply(s, x, chosen[1]);
   s.gate = null;
   s.crossroad = null;
-  addLog(s, view.title, chosen[0] + ". " + result, "choice");
+  addLog(
+    s,
+    view.title,
+    chosen[0] + ". " + result,
+    "choice",
+    x.key === "housing-back" && chosen[1] === "rent" ? "moving" : undefined,
+  );
   return true;
 }

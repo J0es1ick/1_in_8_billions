@@ -1,8 +1,9 @@
+import { educationName } from "./education.js";
 import { PROFESSIONS } from "../data/professions.js";
 import { RANKS } from "./people.js";
 import { firmInCity } from "./business.js";
 
-export const GRADES = [1, 1.32, 1.7, 2.16, 2.85, 3.7];
+export const GRADES = [1, 1.32, 1.7, 2.16, 2.85, 3.7, 5.8];
 const serviceYears = [2, 3, 3, 4, 4],
   reviewScores = [62, 67, 72, 77, 82];
 const defaults = {
@@ -16,6 +17,12 @@ const effects = ["health", "training", "bonus"];
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const ageOf = (s, p = s.people[s.active]) => (p.died ?? s.year) - p.born;
 export const definition = (id) => catalog.get(id);
+export function careerLadder(id) {
+  const titles = definition(id).titles;
+  return ["researcher", "cartographer", "agronomist"].includes(id)
+    ? titles
+    : [...titles, "Генеральный директор"];
+}
 export const currentJob = (s) =>
   s.contract?.career === s.career && catalog.has(s.contract.profession)
     ? s.contract
@@ -35,6 +42,9 @@ export function jobName(s) {
     (s.career === "none" && s.company.level > 0 && ageOf(s) >= 18)
   )
     return "Владелец компании";
+  const track = s.people[s.active].education?.track;
+  if (track && ageOf(s) < 26 && !["graduate", "work"].includes(track))
+    return educationName(s);
   return ageOf(s) < 6
     ? "Растёт в семье"
     : ageOf(s) < 16
@@ -46,17 +56,97 @@ function hash(text) {
   for (const ch of text) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
   return n >>> 0;
 }
+function rememberPosition(s, job, year = s.year) {
+  if (!job || !catalog.has(job.profession)) return;
+  const records = (s.people[s.active].careerRecord ??= {});
+  const old = records[job.profession];
+  records[job.profession] = {
+    grade: Math.max(old?.grade ?? 0, job.grade ?? 0),
+    lastYear: Math.max(old?.lastYear ?? year, year),
+  };
+}
+function restorePositions(s) {
+  const hero = s.people[s.active];
+  if (hero.careerRecord) return;
+  if (
+    !currentJob(s) &&
+    !(s.log ?? []).some((e) => e.owner === s.active && e.kind === "career")
+  )
+    return;
+  hero.careerRecord = {};
+  for (const e of s.log ?? []) {
+    if (e.owner !== s.active || e.kind !== "career") continue;
+    const title =
+      e.title === "Работа и переезд"
+        ? e.text.split(" · ")[0]
+        : e.title === "Повышение"
+          ? e.text.match(/должность «([^»]+)»/)?.[1]
+          : e.title === "Увольнение"
+            ? e.text.match(/Последняя должность — (.+)\.$/)?.[1]
+            : null;
+    if (!title) continue;
+    const role = PROFESSIONS.find((r) => r.titles.includes(title));
+    if (role)
+      rememberPosition(
+        s,
+        { profession: role.id, grade: role.titles.indexOf(title) },
+        e.year,
+      );
+  }
+  rememberPosition(s, currentJob(s));
+}
+function entryGrade(s, role, seed, employer) {
+  const record = s.people[s.active].careerRecord?.[role.id],
+    contract = currentJob(s);
+  const current = contract?.profession === role.id ? contract.grade : 0;
+  const experience = s.experience?.[role.id] ?? 0;
+  const highest = Math.min(
+    5,
+    Math.max(
+      current,
+      record?.grade ?? 0,
+      !record && experience >= 12
+        ? Math.min(2, Math.floor(experience / 12))
+        : 0,
+    ),
+  );
+  if (!highest) return { grade: 0, priorGrade: 0 };
+  const market = hiringMarket(s, { employer });
+  const gap = current ? 0 : Math.max(0, s.year - (record?.lastYear ?? s.year));
+  const readiness = 0.55 * skill(s, fields[role.id]) + 0.45 * s.edu;
+  const capacity = market.growing ? 5 : market.score >= 4 ? 4 : 2;
+  const opening = (seed >>> 12) % 100;
+  const ceiling =
+    opening < 12
+      ? 0
+      : opening < 38
+        ? Math.max(1, highest - 2)
+        : opening < 65
+          ? Math.max(1, highest - 1)
+          : highest;
+  return {
+    grade: Math.max(
+      0,
+      Math.min(ceiling, capacity, 1 + Math.floor(readiness / 18)) -
+        Math.min(2, Math.floor(gap / 8)),
+    ),
+    priorGrade: highest,
+  };
+}
 export function vacancy(s, job) {
   const seed = hash(
     [s.year, s.country, job.id, s.people[s.active].seed].join("/"),
   );
   const employer = job.employers[seed % job.employers.length];
+  const { grade, priorGrade } = entryGrade(s, job, seed, employer);
   return {
     profession: job.id,
     career: job.career,
     employer,
-    title: job.titles[0],
-    grade: 0,
+    title: job.titles[grade],
+    grade,
+    priorGrade,
+    payCountry: s.country,
     year: s.year,
     pay: job.rate * (0.93 + ((seed >>> 4) % 19) / 100),
     stability: (seed >>> 7) % 5 ? "steady" : "seasonal",
@@ -118,7 +208,7 @@ export function practice(s, field, gain) {
   hero.skills ??= {};
   hero.skills[field] = Math.min(100, skill(s, field) + gain);
 }
-export function qualifications(s, job) {
+export function qualifications(s, job, offer) {
   const field = fields[job.id],
     talent = aptitude(s, field),
     trained = skill(s, field);
@@ -131,7 +221,10 @@ export function qualifications(s, job) {
       talent * 0.003 +
       trained * 0.004 +
       education * 0.0032 -
-      job.minEdu * 0.0025,
+      job.minEdu * 0.0025 +
+      (offer?.priorGrade
+        ? Math.min(0.08, offer.priorGrade * 0.02) - 0.035 * (offer.grade ?? 0)
+        : 0),
     0.08,
     0.97,
   );
@@ -139,7 +232,7 @@ export function qualifications(s, job) {
 }
 export function tryProfession(s, job, offer, base, rng) {
   if (jobRequirement(s, job, offer)) return false;
-  const yes = rng(s) < hireChance(s, job);
+  const yes = rng(s) < hireChance(s, job, offer);
   if (yes) startJob(s, { ...offer, salary: gradeSalary(base, offer) });
   const result =
     (yes ? "Принят" : "Не прошёл") +
@@ -160,9 +253,11 @@ export function jobRequirement(s, job, offer) {
     ? "Вы уже работаете здесь"
     : "";
 }
-export const hireChance = (s, job) => qualifications(s, job).chance;
+export const hireChance = (s, job, offer = vacancy(s, job)) =>
+  qualifications(s, job, offer).chance;
 export function startJob(s, offer) {
   const job = catalog.get(offer.profession);
+  rememberPosition(s, currentJob(s));
   s.promotionOffer = null;
   s.career = job.career;
   s.rank = 0;
@@ -170,21 +265,50 @@ export function startJob(s, offer) {
   s.xp = s.experience?.[job.id] ?? 0;
   s.contract = {
     ...offer,
-    title: offer.title ?? job.titles[0],
+    payCountry: s.country,
+    title: offer.title ?? job.titles[offer.grade ?? 0],
     grade: offer.grade ?? 0,
     hiredYear: s.year,
     gradeSince: s.year,
     performance: Math.round(42 + qualifications(s, job).chance * 28),
   };
+  rememberPosition(s, s.contract);
   if (offer.benefit === "bonus")
     s.cash += Math.round((offer.salary ?? 0) * 0.1);
 }
+// Modeled US accounting ladder in snapshot dollars. BLS OOH, May 2024:
+// bookkeeping clerks $34,600 (10th percentile) / $49,210 (median),
+// accountants $81,680 and financial managers $161,700 (medians).
+const usAccountingPay = [42000, 62000, 81680, 103000, 132000, 161700, 215000];
 export function gradeSalary(base, job) {
-  return Math.round(base * job.pay * GRADES[job.grade ?? 0]);
+  const grade = job.grade ?? 0;
+  if (job.payCountry === "USA" && job.profession === "accountant") {
+    const employerFactor = job.pay / definition("accountant").rate;
+    return Math.round(usAccountingPay[grade] * (base / 82910) * employerFactor);
+  }
+  return Math.round(base * job.pay * GRADES[grade]);
 }
 export function review(s) {
   const job = currentJob(s);
-  if (!job || job.grade >= GRADES.length - 1) return null;
+  if (!job || job.grade >= careerLadder(job.profession).length - 1) return null;
+  if (job.grade === 5) {
+    const years = Math.max(0, s.year - job.gradeSince);
+    const tenure = s.year - job.hiredYear;
+    return {
+      title: careerLadder(job.profession)[6],
+      board: true,
+      needed: 3,
+      score: 92,
+      years,
+      ready:
+        years >= 3 &&
+        tenure >= 18 &&
+        job.performance >= 92 &&
+        s.edu >= 88 &&
+        skill(s, fields[job.profession]) >= 75 &&
+        skill(s, "organize") >= 40,
+    };
+  }
   const grade = job.grade,
     years = Math.max(0, s.year - job.gradeSince),
     needed = serviceYears[grade],
@@ -201,12 +325,15 @@ export function review(s) {
 export function workProject(s) {
   const job = currentJob(s);
   if (!job) return;
-  practice(s, fields[job.profession], 5);
-  job.performance = clamp(job.performance + 12, 0, 100);
+  const fullTimeStudent = s.people[s.active].education?.track === "university";
+  practice(s, fields[job.profession], fullTimeStudent ? 3 : 5);
+  if (job.grade >= 2) practice(s, "organize", 3);
+  job.performance = clamp(job.performance + (fullTimeStudent ? 8 : 12), 0, 100);
   s.experience ??= {};
   s.experience[job.profession] = (s.experience[job.profession] ?? 0) + 2;
 }
 export function endJob(s) {
+  rememberPosition(s, currentJob(s));
   s.promotionOffer = null;
   s.contract = null;
   s.career = s.company?.level ? "business" : "none";
@@ -229,6 +356,7 @@ export function employmentYear(s, random, log) {
     Math.round(qualifications(s, role).chance * 4) +
     (s.market === "slump" ? -4 : 1);
   job.performance = clamp(job.performance + delta, 12, 100);
+  if (job.grade >= 2) practice(s, "organize", 2);
   const employer = hiringMarket(s, job);
   const downsizing =
     (s.market === "slump" ? (job.stability === "seasonal" ? 0.14 : 0.035) : 0) +
@@ -252,13 +380,20 @@ export function employmentYear(s, random, log) {
     log(s, "Увольнение", message, "career");
     return;
   }
+  const next = review(s);
   if (
     !s.promotionOffer &&
     employer.open &&
-    review(s)?.ready &&
-    random(s) < (employer.growing ? 0.58 : 0.25)
+    next?.ready &&
+    random(s) <
+      (next.board
+        ? employer.growing
+          ? 0.06
+          : 0.03
+        : employer.growing
+          ? 0.58
+          : 0.25)
   ) {
-    const next = review(s);
     s.promotionOffer = {
       year: s.year,
       employer: job.employer,
@@ -267,7 +402,9 @@ export function employmentYear(s, random, log) {
     };
     log(
       s,
-      "Предложено повышение",
+      next.board
+        ? "Совет выбирает генерального директора"
+        : "Предложено повышение",
       job.employer +
         " предлагает должность «" +
         next.title +
@@ -283,6 +420,7 @@ export function resolvePromotion(s, yes, log) {
   if (yes) {
     job.grade = offer.grade;
     job.title = offer.title;
+    rememberPosition(s, job);
     job.gradeSince = s.year;
     job.performance = clamp(job.performance - 8, 52, 96);
   }
@@ -290,7 +428,13 @@ export function resolvePromotion(s, yes, log) {
     ? "Вы приняли должность «" + offer.title + "» в «" + job.employer + "»."
     : "Вы решили остаться на текущей должности.";
   s.lastWorkNews = { year: s.year, text: message };
-  log(s, yes ? "Повышение" : "Повышение отклонено", message, "career");
+  log(
+    s,
+    yes ? "Повышение" : "Повышение отклонено",
+    message,
+    "career",
+    yes ? "work" : undefined,
+  );
   s.promotionOffer = null;
   if (s.gate === "promotion") s.gate = null;
   return true;
@@ -312,6 +456,7 @@ export function relativeJob(s, p) {
     grade,
     title: role.titles[grade],
     pay: role.rate,
+    payCountry: s.country,
     employer: role.employers[Math.floor(p.seed / 13) % role.employers.length],
     stability: "steady",
     benefit: "health",
@@ -321,6 +466,12 @@ export function relativeJob(s, p) {
   };
 }
 export function migrateEmployment(s, legacySalary, base) {
+  restorePositions(s);
+  if (currentJob(s)) s.contract.payCountry ??= s.country;
+  if (s.offer && catalog.has(s.offer.profession) && !s.offer.payCountry) {
+    s.offer.payCountry = s.country;
+    s.offer.salary = gradeSalary(base, s.offer);
+  }
   if (!defaults[s.career] || currentJob(s)) return;
   const old = s.contract ?? {},
     role = catalog.get(defaults[s.career]),

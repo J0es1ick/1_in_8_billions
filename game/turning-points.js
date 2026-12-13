@@ -1,22 +1,6 @@
+import { educationTurn } from "./education.js";
 // Consequential decisions supplement the personal stories drawn from the event pool.
 const turns = {
-  school: {
-    title: "Первый школьный день",
-    text: "В классе освобождается место. Как провести первые месяцы учёбы?",
-    choices: [
-      ["Подружиться с соседом", "friend"],
-      ["Записаться в кружок", "study"],
-    ],
-  },
-  education: {
-    title: "После школы",
-    text: "Перед вами несколько дорог. Решение повлияет на опыт, заработок и круг общения.",
-    choices: [
-      ["Продолжить обучение", "college"],
-      ["Пойти в ученики к мастеру", "trade"],
-      ["Попробовать работу диспетчером", "employee"],
-    ],
-  },
   love: {
     title: "Больше, чем дружба",
     text: "После вечерней прогулки хочется остаться вместе. Что сказать на прощание?",
@@ -55,19 +39,32 @@ const turns = {
 export const milestoneFor = (s, a) =>
   a === 6
     ? "school"
-    : a === 16
-      ? "education"
-      : a === 24 && !s.people[s.active].partner
-        ? "love"
-        : (a === 29 || (a === 36 && s.flags.includes("family_later"))) &&
-            !Object.values(s.people).some((p) => p.parents.includes(s.active))
-          ? "parent"
-          : a === 50
-            ? "roots"
-            : a === 65 && s.career !== "none"
-              ? "retiring"
-              : null;
-export const turningPoint = (s) => turns[s.turn] ?? null;
+    : a === 19 || (a === 21 && s.people[s.active].education?.track === "bridge")
+      ? "university"
+      : a === 16
+        ? "education"
+        : a === 24 && !s.people[s.active].partner
+          ? "love"
+          : (a === 29 || (a === 36 && s.flags.includes("family_later"))) &&
+              !Object.values(s.people).some((p) => p.parents.includes(s.active))
+            ? "parent"
+            : a === 50
+              ? "roots"
+              : a === 65 && s.career !== "none"
+                ? "retiring"
+                : null;
+export function turningPoint(s) {
+  const school = educationTurn(s);
+  if (school)
+    return {
+      ...school,
+      fact:
+        s.turn === "education"
+          ? "school:" + s.country + ":" + s.era
+          : undefined,
+    };
+  return turns[s.turn] ?? null;
+}
 export const passiveMoments = [
   [
     [1, 1],
