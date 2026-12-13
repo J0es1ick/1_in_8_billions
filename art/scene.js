@@ -1,3 +1,4 @@
+import { valley, drawValley } from "./valley.js";
 import { paintPlace } from "./places.js";
 import { paintOccasion, SCENE_NAMES } from "./occasions.js";
 import { paintCast, drawPortrait } from "./people.js";
@@ -10,18 +11,6 @@ const TILE = 528;
 const phaseByView = { title: 0, life: 0 };
 
 const colors = {
-  title: {
-    sky: ["#91bdeb", "#a4cbee", "#b9d9f0", "#d3e6ed"],
-    ridge: "#b8cde0",
-    face: "#a9c2d9",
-    hill: "#91b5c5",
-    near: "#83ada9",
-    tree: "#6a9290",
-    grass: "#9fc87e",
-    light: "#bedb8e",
-    earth: "#ab8872",
-    soil: "#997862",
-  },
   mountain: {
     sky: ["#96c3df", "#b1d6e8", "#c7e2e9", "#e0ebdf"],
     ridge: "#a9bfd3",
@@ -329,8 +318,7 @@ function sample(points, frac) {
 
 function paintRidge(ctx, h, terrain, layer, p) {
   const curve = profiles[layer],
-    title = terrain === "title",
-    peak = terrain === "mountain" || title;
+    peak = terrain === "mountain";
   const valley = ["coast", "island", "plains", "urban"].includes(terrain);
   const desert = terrain === "desert";
   for (let x = 0; x < TILE; x += 2) {
@@ -416,8 +404,8 @@ function skyLayer(w, h, p, terrain) {
     const top = round((h * 0.77 * i) / levels);
     rect(ctx, 0, top, w, Math.ceil((h * 0.77) / levels) + 1, c);
   }
-  const sunX = round(w * (terrain === "title" ? 0.83 : 0.75)),
-    sunY = round(h * (terrain === "title" ? 0.225 : 0.17));
+  const sunX = round(w * 0.75),
+    sunY = round(h * 0.17);
   const u = clip(round(Math.min(w, h) / 65), 1, 4);
   const r = (x, y, ww, hh, c) =>
     rect(ctx, sunX + x * u, sunY + y * u, ww * u, hh * u, c);
@@ -436,7 +424,6 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
       if (xx > -90 && xx < TILE + 90) f(xx, y);
   };
   if (which === "clouds") {
-    const title = terrain === "title";
     const pattern = [
       [25, 0.12, 0, 1.2],
       [113, 0.047, 2, 0.69],
@@ -448,7 +435,7 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
     ];
     for (const [x, a, k, s] of pattern)
       wide(x, round(a * h), (xx, y) =>
-        cloud(ctx, xx, y, k, clip(h / (title ? 195 : 115), 0.6, 1.7) * s),
+        cloud(ctx, xx, y, k, clip(h / 115, 0.6, 1.7) * s),
       );
   } else if (which === "far") {
     paintRidge(ctx, h, terrain, 0, p);
@@ -480,14 +467,14 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
         wide(x, h * 0.72 + rng() * 5, (xx, y) =>
           broadTree(ctx, xx, y, 5 + rng() * 4, p.hill, p.hill),
         );
-    if (terrain === "mountain" || terrain === "title")
+    if (terrain === "mountain")
       for (let x = 2; x < TILE; x += 7 + round(rng() * 13))
         wide(x, h * (0.72 + rng() * 0.036), (xx, y) =>
           pine(ctx, xx, y, 5 + rng() * 4, p.hill),
         );
   } else if (which === "near") {
     paintRidge(ctx, h, terrain, 2, p);
-    if (terrain === "title" || terrain === "mountain") {
+    if (terrain === "mountain") {
       const pineClusters = [
         [8, 5],
         [62, 2],
@@ -509,30 +496,6 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
         [60, 189, 330, 450].forEach((x) =>
           cottage(ctx, x, h * 0.805, 0.72, false, era === "future"),
         );
-      }
-      if (terrain === "title") {
-        // The far bank stays small and quiet behind the walking figures.
-        for (let x = 0; x < TILE; x += 3) {
-          const arch = Math.sin((x * Math.PI * 4) / TILE);
-          const yy = round(h * (0.805 + arch * 0.008));
-          rect(ctx, x, yy, 3, 2, "#93b7a0");
-          rect(ctx, x, yy + 2, 3, 3, "#a0bb9b");
-        }
-        for (const [x, n] of [
-          [5, 3],
-          [224, 2],
-          [461, 3],
-        ]) {
-          for (let i = 0; i < n; i++)
-            pine(
-              ctx,
-              x + i * 5,
-              h * 0.829,
-              12 + (i === 1 ? 3 : 0),
-              "#6a9588",
-              "#82a89a",
-            );
-        }
       }
     } else if (terrain === "urban") {
       for (let x = 4, i = 0; x < TILE; x += 29, i++) {
@@ -595,7 +558,7 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
           cottage(ctx, xx, y, 0.85, false, era === "future"),
         );
     }
-    if (standard && terrain !== "title") {
+    if (standard) {
       // The household's street sits in front of the regional scenery.
       for (let x = 13; x < TILE; x += 92) {
         const y = round(h * 0.828),
@@ -627,7 +590,7 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
         }
       }
     }
-    if (era === "future" && terrain !== "title" && terrain !== "urban") {
+    if (era === "future" && terrain !== "urban") {
       for (const x of [93, 364]) {
         rect(ctx, x, h * 0.72, 2, h * 0.075, "#83a6aa");
         rect(ctx, x - 5, h * 0.715, 14, 2, "#83a6aa");
@@ -654,7 +617,7 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
         if (drop > 1 && w > 6) rect(ctx, x + 2, edge + drop, w - 4, 1, p.grass);
         x += w;
       }
-      const amount = terrain === "title" ? 92 : 57;
+      const amount = 57;
       for (let i = 0; i < amount; i++) {
         const x = round(rng() * TILE),
           y = round(edge + 6 + rng() * Math.max(1, h - edge - 7));
@@ -669,17 +632,8 @@ function buildTile(h, terrain, era, which, p, housing, settlement, standard) {
           rect(ctx, x - 1, y - 3, 3, 1, x % 2 ? "#f3e4aa" : "#e5b29c");
         }
       }
-      if (terrain === "title") {
-        for (const xx of [13, 44, 99, 171, 218, 287, 367, 431, 487]) {
-          const yy = ground + 1;
-          rect(ctx, xx, yy - 2, 1, 3, "#82a46d");
-          rect(ctx, xx - 1, yy - 3, 3, 1, "#f4d795");
-          rect(ctx, xx + 3, yy, 1, 2, "#82a46d");
-          rect(ctx, xx + 2, yy - 1, 3, 1, "#edc5b1");
-        }
-      }
     }
-    if (terrain !== "title" && housing === "street") {
+    if (housing === "street") {
       for (const x of [47, 312]) {
         const y = ground - 2;
         for (let a = 0; a < 8; a++)
@@ -715,18 +669,17 @@ function tiled(ctx, img, offset, w) {
 }
 function travel(ctx, m, region, w, h, t) {
   const ground = round(h * 0.835),
-    title = region === "title";
-  const birds = title ? 4 : 3;
+    birds = 3;
   for (let i = 0; i < birds; i++) {
-    const x = mod(w * (title ? 0.2 : 0.42) + i * 6 + t * 0.96, w + 24) - 8;
+    const x = mod(w * 0.42 + i * 6 + t * 0.96, w + 24) - 8;
     const y =
-      h * (title ? 0.3 : 0.235) + Math.sin(i * 2 + t * 0.2) * 2 + (i % 2);
+      h * 0.235 + Math.sin(i * 2 + t * 0.2) * 2 + (i % 2);
     const flap = round(Math.sin(t * 2.4 + i));
     rect(ctx, x - 2, y + flap, 2, 1, "#9cb6c6");
     rect(ctx, x, y + 1, 1, 1, "#9cb6c6");
     rect(ctx, x + 1, y + flap, 2, 1, "#9cb6c6");
   }
-  if (!title && region === "urban") {
+  if (region === "urban") {
     if (m.settlement === "metro") {
       const y = ground - 12,
         x = w - mod(t * 11, w + 70);
@@ -749,7 +702,7 @@ function travel(ctx, m, region, w, h, t) {
       rect(ctx, x + 2, y + 3, 2, 1, "#6e7f83");
       rect(ctx, x + 8, y + 3, 2, 1, "#6e7f83");
     }
-  } else if (!title && m.era === "future") {
+  } else if (m.era === "future") {
     const x = mod(w * 0.13 + t * 3.5, w + 20) - 8,
       y = h * 0.36 + Math.sin(t * 0.4);
     rect(ctx, x, y, 6, 1, "#92adb8");
@@ -771,6 +724,7 @@ function getLayers(w, h, region, era, housing, night, settlement, standard) {
     ].join("/"),
     cached = landscapes.get(key);
   if (cached) return cached;
+  if (region === "title") return valley(w, h, ctxTile, random);
   const p = colors[region],
     tiles = { sky: night ? nightSky(w, h) : skyLayer(w, h, p, region) };
   for (const name of ["clouds", "far", "middle", "near", "street"]) {
@@ -882,16 +836,16 @@ function paintDestination(ctx, m, w, h, camera) {
   }
 }
 function paintWorld(ctx, model, region, w, h, elapsed, tiles) {
-  if (
-    region !== "title" &&
-    paintOccasion(ctx, model, w, h, model.eventTime ?? 1.3)
-  )
+  if (region === "title") {
+    drawValley(ctx, w, h, elapsed, tiles);
+    paintCast(ctx, model, w, h, round(h * 0.849), elapsed);
     return;
-  if (region !== "title" && paintPlace(ctx, model, w, h, elapsed)) return;
-  const title = region === "title",
-    camera = elapsed * (title ? 1.9 : 4.3);
+  }
+  if (paintOccasion(ctx, model, w, h, model.eventTime ?? 1.3)) return;
+  if (paintPlace(ctx, model, w, h, elapsed)) return;
+  const camera = elapsed * 4.3;
   ctx.drawImage(tiles.sky, 0, 0);
-  tiled(ctx, tiles.clouds, -elapsed * 0.76 + (title ? 0 : 24), w);
+  tiled(ctx, tiles.clouds, -elapsed * 0.76 + 24, w);
   tiled(ctx, tiles.far, camera * 0.1, w);
   tiled(ctx, tiles.middle, camera * 0.28, w);
   if (region === "urban" && ["coast", "island"].includes(model.terrain)) {
@@ -915,8 +869,8 @@ function paintWorld(ctx, model, region, w, h, elapsed, tiles) {
       );
   }
   tiled(ctx, tiles.near, camera * 0.55, w);
-  if (!title) paintDestination(ctx, model, w, h, camera);
-  if (!title && model.localFirm)
+  paintDestination(ctx, model, w, h, camera);
+  if (model.localFirm)
     paintBusiness(ctx, model.localFirm, w, h, camera, model.night);
   travel(ctx, model, region, w, h, elapsed);
   tiled(ctx, tiles.street, camera, w);

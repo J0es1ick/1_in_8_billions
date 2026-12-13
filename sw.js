@@ -1,4 +1,4 @@
-const CACHE = "vetvi-offline-20261205-r17";
+const CACHE = "vetvi-offline-20261213-r18";
 const assets = [
   "./data/world-facts.js",
   "./ui/world-note.js",
@@ -18,6 +18,7 @@ const assets = [
   "./index.html",
   "./art/leaf.svg",
   "./art/scene.js",
+  "./art/valley.js",
   "./art/people.js",
   "./ui/moving.js",
   "./game/relocation.js",
